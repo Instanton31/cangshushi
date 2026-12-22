@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>在线阅读 · 藏书室</title>
+<link rel="stylesheet" href="assets/reader.css">
+</head>
+<body>
+<header>
+  <a id="back" href="./">‹ 藏书室</a>
+  <strong id="title">在线阅读</strong>
+  <button id="dark" aria-pressed="false" title="切换阅读背景">夜间</button>
+  <a id="save" hidden>下载</a>
+</header>
+<nav aria-label="阅读工具" hidden>
+  <button id="index" title="目录" aria-label="章节目录">目录</button>
+  <div id="pages">
+    <button id="prev" aria-label="上一页">‹</button>
+    <input id="num" type="number" value="1" min="1" inputmode="numeric" aria-label="跳转页码">
+    / <span id="total">1</span>
+    <button id="next" aria-label="下一页">›</button>
+  </div>
+  <div>
+    <button id="minus" aria-label="缩小">−</button>
+    <button id="fit" title="恢复适宽" aria-label="适应宽度">适宽</button>
+    <button id="plus" aria-label="放大">＋</button>
+  </div>
+  <button id="find">查找</button>
+  <button id="full">全屏</button>
+</nav>
+<form hidden>
+  <input type="search" id="term" placeholder="输入正文关键词" aria-label="正文搜索" required>
+  <button>下一处</button>
+  <button id="cancel" type="button">关闭</button>
+  <span id="matches" role="status"></span>
+</form>
+<main tabindex="0" aria-label="阅读区">
+  <p id="notice" role="status">正在打开书籍…</p>
+  <div id="sheet"></div>
+</main>
+<footer><span id="source"></span><span id="progress"></span></footer>
+<dialog><button id="close">关闭</button><h2>目录</h2><section></section></dialog>
+<script src="assets/search.js"></script>
+<script type="module" src="assets/reader.js"></script>
+</body>
+</html>

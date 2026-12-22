@@ -1,5 +1,7 @@
 # 藏书室
 
+[云端阅读及 R2 维护说明](guides/cloud.md) · [试读《星轨与时间》](https://instanton31.github.io/cangshushi/reader.html#b000001)
+
 静态中文馆藏检索站。docs 可单独托管，演示数据为虚构内容。无需登录或数据库。所有 URL 以站点目录为基准。
 
 ## 在 Windows 本地预览
@@ -22,7 +24,7 @@ node tests/search.cjs
 python tools/check.py docs
 ```
 
-浏览器验收使用独立的 Python Playwright 环境。安装 playwright 及其 chromium、firefox、webkit 内核后执行 `python tests/browser.py`，仅用于 30 条样例。运行会在仓库上层写入 view1440.png、view360.png。使用 Windows 字体和 Pillow 执行 `python tools/demo.py ../new-demo` 可在空目录重新生成虚构书目及样本。PDF 的生成时间会影响摘要。
+浏览器验收使用独立的 Python Playwright 环境。安装 playwright 及其 chromium、firefox、webkit 内核后执行 `python tests/browser.py`，仅用于 30 条样例。运行会在仓库上层写入 view1440.png、view360.png。使用 Windows 字体和 Pillow 执行 `python tools/demo.py ../new-demo` 可在空目录重新生成最初的虚构书目及单页封面样本。当前四页试读版另行制作，请勿用旧版生成结果覆盖。PDF 的生成时间会影响摘要。
 
 ## 制作候选版本
 

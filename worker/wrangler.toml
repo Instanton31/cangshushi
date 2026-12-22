@@ -1,0 +1,9 @@
+name = "cangshushi-api"
+main = "index.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[[r2_buckets]]
+binding = "BOOKS"
+bucket_name = "cangshushi-books"

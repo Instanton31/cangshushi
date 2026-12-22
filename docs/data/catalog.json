@@ -10,10 +10,10 @@
     "fmt": "PDF",
     "identifier": "DEMO-001",
     "cover": "assets/covers/b000001.webp",
-    "sha256": "d8ff31bad61d7ce4e9e9f48b1d357d560a3c38d9663b6e61630f37cd49b7d4ec",
-    "bytes": 55786,
-    "downloadName": "b000001-d8ff31bad61d.pdf",
-    "downloadUrl": "files/b000001-d8ff31bad61d.pdf"
+    "sha256": "f29b7d021f0404366f50eb5b6e6c1ad41f7b11eb3dacf7b13d0dee0c1efac015",
+    "bytes": 92015,
+    "downloadName": "b000001-f29b7d021f04.pdf",
+    "downloadUrl": "files/b000001-f29b7d021f04.pdf"
   },
   {
     "id": "b000002",
@@ -26,10 +26,10 @@
     "fmt": "PDF",
     "identifier": "DEMO-002",
     "cover": "assets/covers/b000002.webp",
-    "sha256": "7a5ff37acac75ef96b209b5bab5bd308f762fa0c629830c2c29495648ed4b8c3",
-    "bytes": 51168,
-    "downloadName": "b000002-7a5ff37acac7.pdf",
-    "downloadUrl": "files/b000002-7a5ff37acac7.pdf"
+    "sha256": "7b0339227ff782bc8b51545ed5596ae1194efbd4945484e6baa6f32b6a0be203",
+    "bytes": 85093,
+    "downloadName": "b000002-7b0339227ff7.pdf",
+    "downloadUrl": "files/b000002-7b0339227ff7.pdf"
   },
   {
     "id": "b000003",

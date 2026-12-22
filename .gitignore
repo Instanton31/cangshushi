@@ -10,3 +10,7 @@ config.json
 *.log
 *.tmp
 catalog.js
+
+.wrangler/
+node_modules/
+.dev.vars*

@@ -3,6 +3,9 @@ import hashlib, json, re, shutil, sys, tempfile, zipfile, io
 from pathlib import Path
 
 REPO=Path(__file__).resolve().parents[1]
+STATIC=['index.html','.nojekyll','assets/library.css','assets/library.js','assets/search.js',
+        'reader.html','assets/reader.css','assets/reader.js','assets/pdfjs/LICENSE',
+        'assets/pdfjs/pdf.min.mjs','assets/pdfjs/pdf.worker.min.mjs']
 KEYS='zh en author kind field topic fmt'.split()
 MB=1024**2
 
@@ -97,7 +100,7 @@ def export(root,review,out,baseline):
     check(not out.exists(),'请使用新的候选目录')
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         stage=Path(tmp)
-        for name in ['index.html','.nojekyll','assets/library.css','assets/library.js','assets/search.js']:
+        for name in STATIC:
             target=stage/name
             target.parent.mkdir(exist_ok=True)
             shutil.copyfile(REPO/'docs'/name,target)

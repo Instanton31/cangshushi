@@ -74,9 +74,21 @@ function detail(r){
       const size=r.bytes<1024?r.bytes+' B':r.bytes<1048576?(r.bytes/1024).toFixed(1)+' KB':(r.bytes/1048576).toFixed(1)+' MB'
       const a=el('a','下载 '+r.fmt+' · '+size)
       a.id='openFile'
-      a.href=r.downloadUrl
-      a.download=r.downloadUrl.split('/')[1]
-      actions.append(a,el('small','若手机进入预览，请在浏览器中打开后保存。'))
+      a.href=bookFile(r,'download')
+      a.download=r.downloadName
+      if(['PDF','TXT'].includes(r.fmt)){
+        const read=el('a','在线阅读','read')
+        read.href='./reader.html#'+r.id
+        actions.append(read)
+      }
+      actions.append(a)
+      if(bookFile(r,'download')!==r.downloadUrl){
+        const backup=el('a','备用下载')
+        backup.href=r.downloadUrl
+        backup.download=r.downloadName
+        actions.append(backup)
+      }
+      actions.append(el('small','若手机进入预览，可从浏览器菜单保存文件。'))
     }else actions.append(el('span','仅书目'))
     actions.append(button('复制详情链接',async e=>{
       const b=e.currentTarget,url=new URL('./#book='+r.id,location.href).href
@@ -137,7 +149,7 @@ function render(){
     const b=button('',()=>openBook(r))
     b.className='item'
     b.append(art(r,'tray'),el('span',r.zh,'name'),el('span',r.author||r.en,'by'),
-      el('span',r.field+' · '+r.fmt+' · '+(download(r)?'可下载':'仅书目'),download(r)?'minor yes':'minor'))
+      el('span',r.field+' · '+r.fmt+' · '+(download(r)?(r.fmt==='EPUB'?'可下载':'阅读 / 下载'):'仅书目'),download(r)?'minor yes':'minor'))
     $('cards').append(b)
   }
   $('empty').hidden=!!result.length

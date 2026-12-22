@@ -16,3 +16,12 @@ function download(r){
     r.downloadUrl==='files/'+r.id+'-'+r.sha256.slice(0,12)+'.'+r.fmt.toLowerCase()
 }
 if(typeof module!=='undefined') module.exports={search,download}
+
+// Only the reviewed demo versions have an R2 counterpart.
+const cloudSamples = new Set(['b000001-f29b7d021f04.pdf','b000002-7b0339227ff7.pdf','b000003-49adb34de84b.txt'])
+function bookFile(r,mode){
+  if(!download(r)||!['read','download'].includes(mode))throw Error('无效的文件请求')
+  if(location.origin==='https://instanton31.github.io' && cloudSamples.has(r.downloadUrl.slice(6)))
+    return 'https://cangshushi-api.cangshushi.workers.dev/'+mode+'/'+r.id
+  return r.downloadUrl
+}

@@ -1,10 +1,13 @@
 """Verify exact public file inventory and staged paths."""
 from pathlib import Path
 import subprocess, re, sys
-from catalog import read,check,validate,digest,REPO
+from catalog import read,check,validate,digest,REPO,STATIC
+
+# pdfjs-dist 5.7.284 contains literal file:// URL handling. Pin exact upstream bytes.
+PDFJS={'assets/pdfjs/LICENSE': '0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594', 'assets/pdfjs/pdf.min.mjs': 'b0fc97331dc1fc03c4a381ebdd88f751a4d12de4ec97fa1faf18bb37721a4b5b', 'assets/pdfjs/pdf.worker.min.mjs': '52fadd5b81b6abd1eb665bab0c3749a8ad6a293fcb6ee9d9e0309f29d4f82619'}
 
 def verify(root):
-    expected={'.nojekyll','index.html','assets/search.js','assets/library.js','assets/library.css','data/catalog.json'}
+    expected=set(STATIC)|{'data/catalog.json'}
     rows=read(root/'data/catalog.json')
     seen=set()
     for row in rows:
@@ -31,13 +34,16 @@ def verify(root):
         p=root/name
         check(p.resolve().is_relative_to(root.resolve()) and not p.is_symlink(),'非法链接')
         data=p.read_bytes()
+        if name in PDFJS:
+            check(digest(data)==PDFJS[name],name)
+            continue
         check(not any(token in data for token in (b'PRIVATE_MARK',b'file://',b'-----BEGIN PRIVATE KEY')),name)
     return {'docs/'+f for f in expected}
 
 if __name__=='__main__':
     allowed=verify(Path(sys.argv[1]) if len(sys.argv)>1 else REPO/'docs')
     if len(sys.argv)==1:
-        allowed.update('README.md .gitignore .gitattributes .github/workflows/check.yml tools/catalog.py tools/demo.py tools/check.py tools/preview.py tests/test_catalog.py tests/browser.py tests/search.cjs guides/review.example.json guides/acceptance.md'.split())
+        allowed.update('README.md .gitignore .gitattributes .github/workflows/check.yml tools/catalog.py tools/demo.py tools/check.py tools/preview.py tests/test_catalog.py tests/browser.py tests/search.cjs guides/review.example.json guides/acceptance.md worker/index.mjs worker/wrangler.toml tests/worker.mjs tests/reader.py guides/cloud.md'.split())
         files=subprocess.check_output(['git','ls-files','-z'],cwd=REPO).decode().split('\0')
         for path in filter(None,files):
             check(path in allowed,'提交内容超出清单 '+path)

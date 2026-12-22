@@ -1,9 +1,6 @@
-// Only these reviewed demo objects may be fetched. Never map request paths to R2 keys.
-export const samples = new Map([
-  ['b000001', ['b000001-f29b7d021f04.pdf',92015]],
-  ['b000002', ['b000002-7b0339227ff7.pdf',85093]],
-  ['b000003', ['b000003-49adb34de84b.txt',123]]
-])
+import catalog from '../docs/data/catalog.json' with {type:'json'}
+const books=new Map(catalog.filter(r=>/^b1\d{5}$/.test(r.id)&&/^[a-f0-9]{64}$/.test(r.sha256)
+  && /^(PDF|TXT|MD|TEX|HTML|ZIP|DOCX|EPUB|DJVU)$/.test(r.fmt)).map(r=>[r.id,r]))
 
 function segment(value,size) {
   const m=/^bytes=(\d*)-(\d*)$/.exec(value.trim())
@@ -25,7 +22,7 @@ export default {
       'Cache-Control':'no-store'
     })
     const empty=status=>new Response(null,{status,headers})
-    if(!route||!samples.has(route[2])||url.search)return empty(404)
+    if(!route||!books.has(route[2])||url.search)return empty(404)
     if(req.method==='OPTIONS'){
       headers.set('Access-Control-Allow-Methods','GET, HEAD, OPTIONS')
       headers.set('Access-Control-Allow-Headers','Range, If-Range')
@@ -36,8 +33,11 @@ export default {
       headers.set('Allow','GET, HEAD, OPTIONS')
       return empty(405)
     }
-    const [name,size]=samples.get(route[2])
-    const key='demo/v1/'+name
+    const {fmt,bytes:size,sha256,zh}=books.get(route[2])
+    const name=route[2]+'.'+fmt.toLowerCase()
+    const key='private/science-v1/'+sha256+'.'+fmt.toLowerCase()
+    const inline=route[1]==='read'
+    if(inline&&!['PDF','TXT'].includes(fmt))return empty(404)
     const partial=req.method==='GET'&&req.headers.has('Range')&&!req.headers.has('If-Range')
     const range=partial?segment(req.headers.get('Range'),size):null
     headers.set('Accept-Ranges','bytes')
@@ -48,8 +48,10 @@ export default {
     const obj=req.method==='HEAD'?await env.BOOKS.head(key):
       await env.BOOKS.get(key,range?{range}:{})
     if(!obj||obj.size!==size)return empty(404)
-    headers.set('Content-Type',name.endsWith('.pdf')?'application/pdf':'text/plain; charset=utf-8')
-    headers.set('Content-Disposition',(route[1]==='read'?'inline':'attachment')+'; filename="'+name+'"')
+    const title=zh.replace(/[\\\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,60)
+    const encoded=encodeURIComponent(title+'-'+name).replace(/'/g,'%27')
+    headers.set('Content-Type',fmt==='PDF'?'application/pdf':fmt==='TXT'?'text/plain; charset=utf-8':'application/octet-stream')
+    headers.set('Content-Disposition',(inline?'inline':'attachment')+'; filename="'+name+'"; filename*=UTF-8\'\''+encoded)
     headers.set('ETag',obj.httpEtag)
     headers.set('Content-Length',String(range?.length??size))
     if(range)headers.set('Content-Range','bytes '+range.offset+'-'+(range.offset+range.length-1)+'/'+size)

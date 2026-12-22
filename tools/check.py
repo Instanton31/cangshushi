@@ -22,7 +22,11 @@ def verify(root):
             expected.add(row['cover'])
             raw=(root/row['cover']).read_bytes()
             check(raw[8:12]==b'WEBP' and not any(x in raw for x in (b'EXIF',b'XMP ')),'封面异常')
-        if 'downloadUrl' in row:
+        if row.get('downloadUrl','').startswith('https:'):
+            check(re.fullmatch(r'b1\d{5}',uid) and row['downloadUrl']=='https://cangshushi-api.cangshushi.workers.dev/download/'+uid,'云端地址异常')
+            check(row['fmt'] in 'PDF TXT MD TEX DOCX EPUB DJVU HTML ZIP'.split() and row['bytes']>0 and re.fullmatch(r'[a-f0-9]{64}',row['sha256']),'云端文件异常')
+            check(row['downloadName']==uid+'.'+row['fmt'].lower(),'文件名异常')
+        elif 'downloadUrl' in row:
             name=f"{uid}-{row['sha256'][:12]}.{row['fmt'].lower()}"
             check(row['downloadUrl']=='files/'+name and row['downloadName']==name,'下载名异常')
             expected.add(row['downloadUrl'])
@@ -47,6 +51,5 @@ if __name__=='__main__':
         files=subprocess.check_output(['git','ls-files','-z'],cwd=REPO).decode().split('\0')
         for path in filter(None,files):
             check(path in allowed,'提交内容超出清单 '+path)
-            staged=subprocess.check_output(['git','show',':'+path],cwd=REPO)
-            check(staged.replace(b'\r\n',b'\n')==(REPO/path).read_bytes().replace(b'\r\n',b'\n'),'索引与工作区不符 '+path)
+        check(subprocess.call(['git','diff','--quiet','--'],cwd=REPO)==0,'索引与工作区不符')
     print('检查通过')

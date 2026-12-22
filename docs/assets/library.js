@@ -82,12 +82,6 @@ function detail(r){
         actions.append(read)
       }
       actions.append(a)
-      if(bookFile(r,'download')!==r.downloadUrl){
-        const backup=el('a','备用下载')
-        backup.href=r.downloadUrl
-        backup.download=r.downloadName
-        actions.append(backup)
-      }
       actions.append(el('small','若手机进入预览，可从浏览器菜单保存文件。'))
     }else actions.append(el('span','仅书目'))
     actions.append(button('复制详情链接',async e=>{
@@ -149,7 +143,7 @@ function render(){
     const b=button('',()=>openBook(r))
     b.className='item'
     b.append(art(r,'tray'),el('span',r.zh,'name'),el('span',r.author||r.en,'by'),
-      el('span',r.field+' · '+r.fmt+' · '+(download(r)?(r.fmt==='EPUB'?'可下载':'阅读 / 下载'):'仅书目'),download(r)?'minor yes':'minor'))
+      el('span',r.field+' · '+r.fmt+' · '+(download(r)?(['PDF','TXT'].includes(r.fmt)?'阅读 / 下载':'可下载'):'仅书目'),download(r)?'minor yes':'minor'))
     $('cards').append(b)
   }
   $('empty').hidden=!!result.length
@@ -196,7 +190,7 @@ async function load(){
     if(!Array.isArray(data)||!data.every(r=>/^b\d{6}$/.test(r.id)&&['zh','author','field','kind','fmt'].every(k=>typeof r[k]==='string')))throw Error()
     rows=data
     $('summary').textContent=rows.length+' 条馆藏　·　'+unique(rows,'kind').length+' 类资料　·　'+unique(rows,'field').length+' 个学科'
-    const featured=['b000004','b000002','b000001'].map(id=>rows.find(r=>r.id===id))
+    const featured=['b100185','b100336','b100281'].map(id=>rows.find(r=>r.id===id))
     for(const r of [...new Set([...featured,...rows])].filter(r=>r&&cover(r)).slice(0,3)){
       const img=el('img')
       img.alt=''

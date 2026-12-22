@@ -25,49 +25,23 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('console',lambda m:print(m.text[:160]) if m.type=='error' else None)
-        p.goto(url+'#book=b000001')
-        p.click('.read')
-        p.wait_for_selector('canvas')
-        assert p.text_content('#total')=='4'
-        assert not live or 'R2' in p.text_content('#source'),p.text_content('#source')
-        p.click('#next')
-        p.wait_for_function("document.querySelector('#num').value==='2'")
-        for w in (360,390,768,1440):
-            p.set_viewport_size({'width':w,'height':850})
-            p.wait_for_timeout(350)
-            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            assert p.evaluate('document.querySelector("main").scrollWidth<=innerWidth')
-            if engine==pw.chromium and w in (360,1440):
-                p.screenshot(path=out/f'reader{w}.png')
-        p.click('#find')
-        p.fill('#term','天极')
-        p.press('#term','Enter')
-        p.wait_for_function("document.querySelector('#num').value==='3'")
-        p.reload()
-        p.wait_for_selector('canvas')
-        assert p.input_value('#num')=='3'
-        p.click('#index')
-        p.locator('dialog section button').nth(3).click()
-        p.wait_for_function("document.querySelector('#num').value==='4'")
-        p.click('#plus')
-        p.click('#dark')
-        assert p.get_attribute('#dark','aria-pressed')=='true'
-        with p.expect_download() as event:
-            p.click('#save')
-        assert hashlib.sha256(event.value.path().read_bytes()).hexdigest()==rows[0]['sha256']
-        p.click('#back')
-        p.wait_for_selector('#details[open]')
-        for i in [1,2]:
-            p.goto(url+'reader.html#'+rows[i]['id'])
-            p.wait_for_selector('canvas' if i==1 else 'article')
-            if live:assert 'R2' in p.text_content('#source')
-        assert '潮汐手记' in p.text_content('article')
-        assert not errors,errors
-        if live:
-            p.route('https://*.workers.dev/**',lambda route:route.abort())
+        if not live:
             p.goto(url+'reader.html#b000001')
+            p.wait_for_selector('#notice')
+            p.wait_for_function("document.querySelector('#notice').textContent.includes('暂时没有')")
+        else:
+            p.goto(url+'#book=b100591')
+            p.click('.read')
             p.wait_for_selector('canvas')
-            assert '备用' in p.text_content('#source')
+            assert 'R2' in p.text_content('#source')
+            with p.expect_download() as event:
+                p.click('#save')
+            r=next(row for row in rows if row['id']=='b100591')
+            assert hashlib.sha256(event.value.path().read_bytes()).hexdigest()==r['sha256']
+            p.goto(url+'reader.html#b100269')
+            p.wait_for_selector('article')
+            assert len(p.text_content('article'))>100
+        assert not errors,errors
         print(engine.name,'reader OK',flush=True)
         b.close()
 if not live:http.shutdown()

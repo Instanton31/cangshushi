@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
 const main=document.querySelector('main'),form=document.querySelector('form'),dialog=document.querySelector('dialog')
 const id=location.hash.slice(1)
-let row,pdf,txt,current=1,total=1,zoom=1,key,version=0,job,offline=false
+let row,pdf,txt,current=1,total=1,zoom=1,key,version=0,job
 const textPages=new Map()
 function note(message){
   $('notice').hidden=!message
@@ -15,7 +15,7 @@ function failure(){
   $('notice').append(retry)
   if(row && download(row)){
     const open=document.createElement('a')
-    open.href=row.downloadUrl
+    open.href=bookFile(row,'read')
     open.textContent='打开原件'
     $('notice').append(open)
   }
@@ -66,7 +66,7 @@ async function render(n){
   $('fit').textContent=zoom===1?'适宽':Math.round(zoom*100)+'%'
   $('minus').disabled=zoom<=.6
   $('plus').disabled=zoom>=3
-  $('progress').textContent=pdf?'第 '+n+' / '+total+' 页 · '+Math.round(n*100/total)+'%':'TXT · 试读'
+  $('progress').textContent=pdf?'第 '+n+' / '+total+' 页 · '+Math.round(n*100/total)+'%':'TXT'
   main.scrollTo(0,0)
   remember()
 }
@@ -79,15 +79,15 @@ async function openFile(url){
   if(row.fmt==='PDF'){
     const lib=await import('./pdfjs/pdf.min.mjs')
     lib.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.min.mjs',import.meta.url).href
-    const task=lib.getDocument({url:new URL(url,location.href).href,disableStream:true,disableAutoFetch:true,isEvalSupported:false,useWasm:false})
+    const task=lib.getDocument({url:new URL(url,location.href).href,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true,isEvalSupported:false,useWasm:false})
     let timer
     try{
-      pdf=await Promise.race([task.promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),10000)})])
+      pdf=await Promise.race([task.promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),60000)})])
     }catch(e){task.destroy().catch(()=>{});throw e}
     finally{clearTimeout(timer)}
     total=pdf.numPages
   }else{
-    const r=await fetch(url,{signal:AbortSignal.timeout(10000)})
+    const r=await fetch(url,{signal:AbortSignal.timeout(60000)})
     if(!r.ok)throw Error('TXT')
     txt=await r.text()
   }
@@ -108,15 +108,10 @@ async function init(){
     $('back').onclick=e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();history.back()}}
   }
   const url=bookFile(row,'read')
-  try{await openFile(url)}
-  catch(err){
-    if(url===row.downloadUrl)throw err
-    offline=true
-    await openFile(row.downloadUrl)
-  }
-  $('source').textContent=offline?'云端连接失败 · 备用样本':url===row.downloadUrl?'本站样本':'云端阅读 · R2'
+  await openFile(url)
+  $('source').textContent=url.startsWith('https:')?'云端阅读 · R2':'本站阅读'
   $('save').hidden=false
-  $('save').href=offline?row.downloadUrl:bookFile(row,'download')
+  $('save').href=bookFile(row,'download')
   $('save').download=row.downloadName
   $('pages').hidden=!pdf
   $('index').hidden=!pdf

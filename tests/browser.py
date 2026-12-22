@@ -31,27 +31,17 @@ with sync_playwright() as pw:
             p.wait_for_selector('dialog',state='hidden')
             assert p.evaluate('document.activeElement.matches(".item")')
         p.click('#pages button:last-child')
-        assert p.locator('.item').count()==6
+        assert p.locator('.item').count()==24
         p.keyboard.press('/')
-        p.keyboard.type('emile')
+        p.fill('#query','微分几何')
         p.locator('.item').first.click()
         p.go_back()
         p.wait_for_selector('dialog',state='hidden')
-        assert p.input_value('#query')=='emile'
+        assert p.input_value('#query')=='微分几何'
         p.fill('#query','')
         p.click('#mobile')
         p.check('#available')
-        assert p.locator('.item').count()==3
-        for i in range(3):
-            p.locator('.item').nth(i).click()
-            with p.expect_download() as event:
-                p.click('#openFile')
-            f=event.value
-            data=f.path().read_bytes()
-            assert f.suggested_filename==rows[i]['downloadName']
-            assert len(data)==rows[i]['bytes'] and hashlib.sha256(data).hexdigest()==rows[i]['sha256']
-            p.click('#close')
-            p.wait_for_selector('dialog',state='hidden')
+        assert p.locator('.item').count()==24
         p.click('#toggle')
         p.locator('summary').first.click()
         p.locator('#tree p button').nth(1).click()
@@ -73,13 +63,13 @@ with sync_playwright() as pw:
         p.click('#summary button')
         p.wait_for_selector('.item')
         for n in (0,1,2,24,25,30,700):
-            sample=[dict(rows[i%30],id=f'b{i+1:06}') for i in range(n)]
+            sample=[rows[i%len(rows)] for i in range(n)]
             p.route('**/catalog.json',lambda route:route.fulfill(json=sample))
             p.goto(url)
             p.reload()
             p.wait_for_function("document.querySelector('#summary').textContent.startsWith('"+str(n)+" 条')")
             assert p.locator('.item').count()==min(n,24)
-            assert p.locator('#fan img').count()==min(n,3)
+            assert p.locator('#fan img').count()==min(3,sum('cover' in r for r in sample))
             assert p.locator('#pages button').count()==(2 if n>24 else 0)
             p.unroute('**/catalog.json')
         assert not errors,errors

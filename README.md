@@ -2,7 +2,7 @@
 
 [浏览馆藏](https://instanton31.github.io/cangshushi/) · [云端服务维护](guides/cloud.md) · [验收记录](guides/acceptance.md)
 
-静态检索站使用 GitHub Pages，文件由 Cloudflare Worker 通过 R2 绑定提供。公开目录含 635 条书目，关联 594 份独立文件。PDF 与 TXT 可在线阅读，所有列出的格式均支持下载。按 / 聚焦检索框，使用空格组合关键词，Esc 关闭详情。
+静态检索站使用 GitHub Pages，文件由 Cloudflare Worker 通过 R2 绑定提供。公开目录含 632 条书目，关联 591 份独立文件。PDF 与 TXT 可在线阅读，所有列出的格式均支持下载。按 / 聚焦检索框，使用空格组合关键词，Esc 关闭详情。
 
 ## 本地预览
 

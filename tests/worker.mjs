@@ -19,8 +19,8 @@ async function check(path,status,method='GET',range){
  assert.equal(res.headers.get('Access-Control-Allow-Origin'),headers.Origin)
  return res
 }
-assert.equal(new Set(rows.map(r=>r.id)).size,635)
-assert.equal(keys.size,594)
+assert.equal(new Set(rows.map(r=>r.id)).size,632)
+assert.equal(keys.size,591)
 for(const r of rows){
  assert(helpers.download(r))
  if(!live){
@@ -30,7 +30,7 @@ for(const r of rows){
   await check('/read/'+r.id,['PDF','TXT'].includes(r.fmt)?200:404,'HEAD')
  }
 }
-for(const id of ['b000001','b000002','b000003','b100117','b999999']){
+for(const id of ['b000001','b000002','b000003','b100008','b100010','b100012','b100117','b999999']){
  for(const mode of ['read','download'])await check('/'+mode+'/'+id,404)
 }
 const path='/read/b100591'

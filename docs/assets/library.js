@@ -61,7 +61,7 @@ function detail(r){
     $('detailCover').append(art(r,'detailArt'))
     $('detailEn').textContent=r.en
     $('detailKind').textContent=r.kind+' / '+r.field
-    for(const [key,v] of [['作者',r.author],['专题',r.topic],['编号',r.identifier||r.id],['格式',r.fmt]])
+    for(const [key,v] of [['作者',r.author],['子分类',r.topic],['编号',r.identifier||r.id],['格式',r.fmt]])
       if(v)$('facts').append(el('dt',key),el('dd',v))
     if(/^https:\/\/arxiv\.org\/abs\/\d{4}\.\d{4,5}(v\d+)?$/.test(r.sourceUrl)){
       const a=el('a','查看来源 ↗')
@@ -118,13 +118,17 @@ function render(){
     $('kinds').append(b)
   }
   let pool=rows.filter(r=>!kind||r.kind===kind)
-  for(const [id,label] of [['field','学科'],['topic','专题'],['fmt','格式']]){
+  for(const [id,label] of [['field','分类'],['topic','子分类'],['fmt','格式']]){
     const values=unique(pool,id).sort((a,b)=>a.localeCompare(b,'zh'))
+    if(id==='topic'){
+      const prefixes=values.flatMap(t=>t.split(' / ').map((_,i,a)=>a.slice(0,i+1).join(' / ')))
+      values.splice(0,values.length,...new Set(prefixes))
+    }
     $(id).replaceChildren(new Option('全部'+label,''),...values.map(x=>new Option(x,x)))
     $(id).disabled=!values.length
     if(state[id]){
       $(id).value=state[id]
-      pool=pool.filter(r=>r[id]===state[id])
+      pool=pool.filter(r=>r[id]===state[id]||(id==='topic'&&r.topic.startsWith(state[id]+' / ')))
     }
   }
   const allowed=new Set(pool)
@@ -133,7 +137,7 @@ function render(){
   if(by)result.sort((a,b)=>a[by].localeCompare(b[by],'zh')||a.id.localeCompare(b.id))
   const total=Math.ceil(result.length/24)
   const page=Math.max(1,Math.min(total,parseInt(state.page)||1))
-  $('heading').textContent=kind||'全部馆藏'
+  $('heading').textContent=state.topic?.split(' / ').at(-1)||state.field||kind||'全部馆藏'
   $('count').textContent='共 '+result.length+' 条'
   $('cards').classList.toggle('rows',!!list)
   $('grid').setAttribute('aria-pressed',!list)
@@ -189,7 +193,7 @@ async function load(){
     const data=await response.json()
     if(!Array.isArray(data)||!data.every(r=>/^b\d{6}$/.test(r.id)&&['zh','author','field','kind','fmt'].every(k=>typeof r[k]==='string')))throw Error()
     rows=data
-    $('summary').textContent=rows.length+' 条馆藏　·　'+unique(rows,'kind').length+' 类资料　·　'+unique(rows,'field').length+' 个学科'
+    $('summary').textContent=rows.length+' 条馆藏　·　'+unique(rows,'kind').length+' 类资料　·　'+unique(rows,'field').length+' 个主分类'
     const featured=['b100185','b100336','b100281'].map(id=>rows.find(r=>r.id===id))
     for(const r of [...new Set([...featured,...rows])].filter(r=>r&&cover(r)).slice(0,3)){
       const img=el('img')
@@ -217,18 +221,26 @@ function directory(){
     })
   }
   tree.append(entry('全部馆藏 ('+rows.length+')',{}))
-  for(const kind of unique(rows,'kind')){
+  function branch(parent,items,field,topic=''){
     const group=el('details')
-    const items=rows.filter(r=>r.kind===kind)
-    group.append(el('summary',kind+' · '+items.length),entry('浏览此类',{kind}))
-    for(const field of unique(items,'field')){
-      const p=el('p')
-      p.append(entry(field,{kind,field}))
-      for(const topic of unique(items.filter(r=>r.field===field),'topic'))
-        p.append(entry(topic,{kind,field,topic}))
-      group.append(p)
+    const label=topic?topic.split(' / ').at(-1):field
+    const prefix=topic?topic+' / ':''
+    const names=unique(items,'topic').filter(t=>t.startsWith(prefix))
+    const children=[...new Set(names.map(t=>t.slice(prefix.length).split(' / ')[0]))]
+    const params={field,topic}
+    if(!children.length){
+      const leaf=el('p')
+      leaf.append(entry(label+' · '+items.length,params))
+      parent.append(leaf)
+      return
     }
-    tree.append(group)
+    group.append(el('summary',label+' · '+items.length),entry('浏览全部',params))
+    for(const name of children.sort((a,b)=>a.localeCompare(b,'zh'))){
+      const next=prefix+name
+      branch(group,items.filter(r=>r.topic===next||r.topic.startsWith(next+' / ')),field,next)
+    }
+    parent.append(group)
   }
+  for(const field of unique(rows,'field'))branch(tree,rows.filter(r=>r.field===field),field)
   $('directory').showModal()
 }

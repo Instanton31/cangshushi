@@ -30,17 +30,17 @@ with sync_playwright() as pw:
             p.wait_for_selector('#notice')
             p.wait_for_function("document.querySelector('#notice').textContent.includes('暂时没有')")
         else:
-            p.goto(url+'#book=b100591')
+            p.goto(url+'#book=b100541')
             p.click('.read')
             p.wait_for_selector('canvas')
             assert 'R2' in p.text_content('#source')
             with p.expect_download() as event:
                 p.click('#save')
-            r=next(row for row in rows if row['id']=='b100591')
+            r=next(row for row in rows if row['id']=='b100541')
             assert hashlib.sha256(event.value.path().read_bytes()).hexdigest()==r['sha256']
-            p.goto(url+'reader.html#b100269')
-            p.wait_for_selector('article')
-            assert len(p.text_content('article'))>100
+            p.goto(url+'reader.html#b100522')
+            p.wait_for_selector('canvas')
+            assert 'R2' in p.text_content('#source')
         assert not errors,errors
         print(engine.name,'reader OK',flush=True)
         b.close()

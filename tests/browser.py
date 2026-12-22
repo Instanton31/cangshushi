@@ -43,9 +43,10 @@ with sync_playwright() as pw:
         p.check('#available')
         assert p.locator('.item').count()==24
         p.click('#toggle')
-        p.locator('summary').first.click()
-        p.locator('#tree p button').nth(1).click()
-        assert p.input_value('#topic')
+        p.get_by_text('物理学 · 203',exact=True).click()
+        p.get_by_text('四大力学 · 31',exact=True).click()
+        p.get_by_text('电磁学 · 3',exact=True).click()
+        assert p.input_value('#topic')=='四大力学 / 电磁学'
         p.click('#list')
         assert p.locator('.cards.rows').count()==1
         p.fill('#query','PRIVATE_MARK')

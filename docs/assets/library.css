@@ -174,3 +174,5 @@ footer{font-size:13px;color:var(--muted);padding:20px 0 30px;text-align:center}
 #actions #openFile{background:white;color:var(--green)}
 #actions a:not([id]):not(.read){font-size:13px}
 #actions small{width:100%}
+
+#tree details details{margin:8px 0 0 16px;padding:8px 0 0}#tree details p{margin:2px 0 0 16px}#tree details p button:first-child{font-weight:400}.bar h2{overflow-wrap:anywhere}

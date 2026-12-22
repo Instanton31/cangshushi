@@ -19,8 +19,8 @@ async function check(path,status,method='GET',range){
  assert.equal(res.headers.get('Access-Control-Allow-Origin'),headers.Origin)
  return res
 }
-assert.equal(new Set(rows.map(r=>r.id)).size,632)
-assert.equal(keys.size,591)
+assert.equal(new Set(rows.map(r=>r.id)).size,473)
+assert.equal(keys.size,434)
 for(const r of rows){
  assert(helpers.download(r))
  if(!live){
@@ -30,11 +30,11 @@ for(const r of rows){
   await check('/read/'+r.id,['PDF','TXT'].includes(r.fmt)?200:404,'HEAD')
  }
 }
-for(const id of ['b000001','b000002','b000003','b100008','b100010','b100012','b100117','b999999']){
+for(const id of ['b000001','b000002','b000003','b100008','b100010','b100012','b100117','b100591','b100269','b100134','b999999']){
  for(const mode of ['read','download'])await check('/'+mode+'/'+id,404)
 }
-const path='/read/b100591'
-const size=rows.find(r=>r.id==='b100591').bytes
+const path='/read/b100541'
+const size=rows.find(r=>r.id==='b100541').bytes
 await check(path,204,'OPTIONS')
 await check(path,416,'GET','bytes=99999999-')
 await check(path+'?key=other',404)
@@ -45,7 +45,7 @@ for(const [range,start,end] of [['bytes=0-15',0,15],['bytes=-10',size-10,size-1]
  assert.equal((await res.arrayBuffer()).byteLength,end-start+1)
 }
 if(live){
- for(const id of ['b100591','b100269']){
+ for(const id of ['b100541','b100522']){
   const r=rows.find(book=>book.id===id)
   for(const mode of ['read','download']){
    const res=await check('/'+mode+'/'+id,200)

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env*
+*.report.json
+review.json
+config.json
+*.docx
+*.bak
+*.zip
+*.log
+*.tmp
+catalog.js

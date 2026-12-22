@@ -1,0 +1,17 @@
+[
+  {
+    "id": "b000001",
+    "public": false,
+    "checked": false,
+    "cover": false,
+    "sourceUrl": "",
+    "identifier": "",
+    "link": "none",
+    "approved": "",
+    "path": "fiction.txt",
+    "sha": "",
+    "img": "",
+    "photo": "",
+    "meta": {"zh":"示例书目","en":"Example","author":"示例作者","field":"文学","topic":"散文","fmt":"TXT","kind":"书籍与教材"}
+  }
+]

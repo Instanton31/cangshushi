@@ -1,0 +1,46 @@
+"""Verify exact public file inventory and staged paths."""
+from pathlib import Path
+import subprocess, re, sys
+from catalog import read,check,validate,digest,REPO
+
+def verify(root):
+    expected={'.nojekyll','index.html','assets/search.js','assets/library.js','assets/library.css','data/catalog.json'}
+    rows=read(root/'data/catalog.json')
+    seen=set()
+    for row in rows:
+        uid=row['id']
+        check(uid not in seen and re.fullmatch(r'b\d{6}',uid),'编号异常')
+        seen.add(uid)
+        check(set(row)<=set('id zh en author field topic kind fmt identifier cover sourceUrl downloadUrl downloadName sha256 bytes'.split()),'非公开字段')
+        if 'sourceUrl' in row:
+            check(re.fullmatch(r'https://arxiv\.org/abs/\d{4}\.\d{4,5}(v\d+)?',row['sourceUrl']),'来源异常')
+        if 'cover' in row:
+            check(row['cover']==f'assets/covers/{uid}.webp','图片位置异常')
+            expected.add(row['cover'])
+            raw=(root/row['cover']).read_bytes()
+            check(raw[8:12]==b'WEBP' and not any(x in raw for x in (b'EXIF',b'XMP ')),'封面异常')
+        if 'downloadUrl' in row:
+            name=f"{uid}-{row['sha256'][:12]}.{row['fmt'].lower()}"
+            check(row['downloadUrl']=='files/'+name and row['downloadName']==name,'下载名异常')
+            expected.add(row['downloadUrl'])
+            data=(root/row['downloadUrl']).read_bytes()
+            validate(data,row['fmt'])
+            check(len(data)==row['bytes'] and digest(data)==row['sha256'],'下载摘要异常')
+    check({p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}==expected,'发布目录文件不一致')
+    for name in expected:
+        p=root/name
+        check(p.resolve().is_relative_to(root.resolve()) and not p.is_symlink(),'非法链接')
+        data=p.read_bytes()
+        check(not any(token in data for token in (b'PRIVATE_MARK',b'file://',b'-----BEGIN PRIVATE KEY')),name)
+    return {'docs/'+f for f in expected}
+
+if __name__=='__main__':
+    allowed=verify(Path(sys.argv[1]) if len(sys.argv)>1 else REPO/'docs')
+    if len(sys.argv)==1:
+        allowed.update('README.md .gitignore .gitattributes .github/workflows/check.yml tools/catalog.py tools/demo.py tools/check.py tools/preview.py tests/test_catalog.py tests/browser.py tests/search.cjs guides/review.example.json guides/acceptance.md'.split())
+        files=subprocess.check_output(['git','ls-files','-z'],cwd=REPO).decode().split('\0')
+        for path in filter(None,files):
+            check(path in allowed,'提交内容超出清单 '+path)
+            staged=subprocess.check_output(['git','show',':'+path],cwd=REPO)
+            check(staged.replace(b'\r\n',b'\n')==(REPO/path).read_bytes().replace(b'\r\n',b'\n'),'索引与工作区不符 '+path)
+    print('检查通过')

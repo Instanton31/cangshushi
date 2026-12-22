@@ -14,9 +14,13 @@ def verify(root):
         uid=row['id']
         check(uid not in seen and re.fullmatch(r'b\d{6}',uid),'编号异常')
         seen.add(uid)
-        check(set(row)<=set('id zh en author field topic kind fmt identifier cover sourceUrl downloadUrl downloadName sha256 bytes'.split()),'非公开字段')
+        check(set(row)<=set('id zh en author role translator credit parallel titleType field topic kind fmt identifier cover sourceUrl downloadUrl downloadName sha256 bytes'.split()),'非公开字段')
+        for key in ('role','translator','credit','parallel','titleType'):
+            if key in row:
+                value=row[key]
+                check(isinstance(value,str) and 0<len(value)<=500 and not re.search(r'[@\\<>]|https?://',value),'书目附注异常')
         if 'sourceUrl' in row:
-            check(re.fullmatch(r'https://arxiv\.org/abs/\d{4}\.\d{4,5}(v\d+)?',row['sourceUrl']),'来源异常')
+            check(re.fullmatch(r'https://arxiv\.org/abs/(?:\d{4}\.\d{4,5}|(?:hep-th|math|alg-geom)/\d{7})(v\d+)?',row['sourceUrl']),'来源异常')
         if 'cover' in row:
             check(row['cover']==f'assets/covers/{uid}.webp','图片位置异常')
             expected.add(row['cover'])

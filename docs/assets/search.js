@@ -5,7 +5,7 @@ function normalize(s) {
 function search(rows,q) {
   const terms=q.trim().split(/\s+/).map(normalize)
   return rows.filter(r=>{
-    const index=['zh','en','author','field','topic','fmt','identifier','id']
+    const index=['zh','en','parallel','author','translator','credit','field','topic','fmt','identifier','id']
       .map(k=>normalize(r[k]||'')).join('|')
     return terms.every(t=>index.includes(t))
   })

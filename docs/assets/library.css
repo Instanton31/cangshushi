@@ -57,7 +57,8 @@ select:disabled{color:#87918a;cursor:default}
 .synthetic small{font:12px sans-serif;margin-top:12px;color:#526455}
 .rows{grid-template-columns:1fr;gap:0}
 .rows .item{display:grid;grid-template-columns:65px minmax(0,1fr);column-gap:16px;border-top:1px solid var(--line);padding:9px 0;align-content:center}
-.rows .tray{grid-row:span 3;height:78px;padding:4px}
+.original{color:#566d69;font-family:Georgia,var(--serif);min-height:1.65em}
+.rows .tray{grid-row:span 4;height:78px;padding:4px}
 .rows .synthetic{font-size:9px}
 .rows .synthetic small{display:none}
 .rows .name{margin-top:3px}

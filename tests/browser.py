@@ -30,6 +30,14 @@ with sync_playwright() as pw:
             p.keyboard.press('Escape')
             p.wait_for_selector('dialog',state='hidden')
             assert p.evaluate('document.activeElement.matches(".item")')
+        for q,expected in [('Kritik der reinen Vernunft',3),('Norman Kemp Smith',1),('Critique of Pure Reason',2),('b100231',1)]:
+            p.fill('#query',q)
+            assert p.locator('.item').count()==expected
+        p.locator('.item').first.click()
+        assert '待核实' in p.inner_text('#facts')
+        p.keyboard.press('Escape')
+        p.wait_for_selector('dialog',state='hidden')
+        p.fill('#query','')
         p.click('#pages button:last-child')
         assert p.locator('.item').count()==24
         p.keyboard.press('/')

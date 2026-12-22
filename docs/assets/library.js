@@ -60,11 +60,11 @@ function detail(r){
   $('detailTitle').textContent=r?r.zh:'这条书目不存在或已撤下'
   if(r){
     $('detailCover').append(art(r,'detailArt'))
-    $('detailEn').textContent=r.en
-    $('detailKind').textContent=r.field
-    for(const [key,v] of [['作者',r.author],['子分类',r.topic],['编号',r.identifier||r.id],['格式',r.fmt]])
+    $('detailEn').textContent=r.en?'原文题名　'+r.en:''
+    $('detailKind').textContent=[r.field,r.titleType].filter(Boolean).join(' · ')
+    for(const [key,v] of [[r.role||'作者',r.author||'待核实'],['译者',r.translator],['其他语种题名',r.parallel],['说明',r.credit],['子分类',r.topic],['编号',r.identifier||r.id],['格式',r.fmt]])
       if(v)$('facts').append(el('dt',key),el('dd',v))
-    if(/^https:\/\/arxiv\.org\/abs\/\d{4}\.\d{4,5}(v\d+)?$/.test(r.sourceUrl)){
+    if(/^https:\/\/arxiv\.org\/abs\/(?:\d{4}\.\d{4,5}|(?:hep-th|math|alg-geom)\/\d{7})(v\d+)?$/.test(r.sourceUrl)){
       const a=el('a','查看来源 ↗')
       a.href=r.sourceUrl
       a.target='_blank'
@@ -131,7 +131,10 @@ function render(){
   for(const r of result.slice(24*(page-1),24*page)){
     const b=button('',()=>openBook(r))
     b.className='item'
-    b.append(art(r,'tray'),el('span',r.zh,'name'),el('span',r.author||r.en,'by'),
+    const by=(r.role?r.role+' · ':'')+(r.author||'署名待核实')
+    const title=r.en||r.parallel||''
+    b.title=[r.zh,title,by].filter(Boolean).join('\n')
+    b.append(art(r,'tray'),el('span',r.zh,'name'),el('span',title,'by original'),el('span',by,'by'),
       el('span',r.field+' · '+r.fmt+' · '+(download(r)?(['PDF','TXT'].includes(r.fmt)?'阅读 / 下载':'可下载'):'仅书目'),download(r)?'minor yes':'minor'))
     $('cards').append(b)
   }

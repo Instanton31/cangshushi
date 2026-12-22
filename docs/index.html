@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>藏书室 · 馆藏检索</title>
-<link rel="stylesheet" href="assets/library.css">
+<link rel="stylesheet" href="assets/library.css?v=4">
 </head>
 <body>
 <header class="mast">
@@ -38,35 +38,15 @@
 </div>
 </section>
 <div class="layout">
-<aside id="filters">
-<section class="group">
-<h2>资料类型</h2>
-<nav id="kinds" aria-label="按资料类型筛选">
-</nav>
+<section id="browse" aria-labelledby="browseTitle">
+<div class="browseBar">
+<h2 id="browseTitle">分类浏览</h2>
+<button id="allFields" aria-pressed="true">全部馆藏</button>
+<button id="clear" hidden>清空筛选</button>
+</div>
+<nav id="subjects" aria-label="主分类"></nav>
+<div id="levels"></div>
 </section>
-<section class="group">
-<h2>
-<label for="field">分类</label>
-</h2>
-<select id="field" aria-label="分类">
-</select>
-<label for="topic" class="sublabel">子分类</label>
-<select id="topic">
-</select>
-</section>
-<section class="group">
-<h2>
-<label for="fmt">文件格式</label>
-</h2>
-<select id="fmt">
-</select>
-<p>
-<label>
-<input id="available" type="checkbox"> 仅看可下载</label>
-</p>
-<button id="clear">重置筛选</button>
-</section>
-</aside>
 <section class="results" aria-label="检索结果">
 <div class="bar">
 <div>
@@ -75,7 +55,8 @@
 </span>
 </div>
 <div class="controls">
-<button id="mobile">筛选</button>
+<label class="downloads"><input id="available" type="checkbox">仅看可下载</label>
+<select id="fmt" aria-label="文件格式"></select>
 <select id="sort" aria-label="排序">
 <option value="shelf">书架排序</option>
 <option value="title">按中文题名</option>
@@ -134,9 +115,9 @@
 </dialog>
 <footer class="wrap">藏书室 · 馆藏检索</footer>
 <noscript>请启用 JavaScript 以浏览与检索馆藏。</noscript>
-<script src="assets/search.js?v=3">
+<script src="assets/search.js?v=4">
 </script>
-<script src="assets/library.js?v=3">
+<script src="assets/library.js?v=4">
 </script>
 </body>
 </html>

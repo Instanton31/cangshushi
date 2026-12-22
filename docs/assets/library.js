@@ -16,6 +16,7 @@ const dialog=$('details')
 let rows=[], state, lastFocus, previous
 function change(values,replace=false){
   const params=new URLSearchParams({...state,page:'',...values})
+  params.delete("kind")
   for(const [k,v] of [...params]) if(!v)params.delete(k)
   history[replace?'replaceState':'pushState']({},'',location.pathname+(params.size?'#'+params:''))
   render()
@@ -60,7 +61,7 @@ function detail(r){
   if(r){
     $('detailCover').append(art(r,'detailArt'))
     $('detailEn').textContent=r.en
-    $('detailKind').textContent=r.kind+' / '+r.field
+    $('detailKind').textContent=r.field
     for(const [key,v] of [['作者',r.author],['子分类',r.topic],['编号',r.identifier||r.id],['格式',r.fmt]])
       if(v)$('facts').append(el('dt',key),el('dd',v))
     if(/^https:\/\/arxiv\.org\/abs\/\d{4}\.\d{4,5}(v\d+)?$/.test(r.sourceUrl)){
@@ -105,39 +106,23 @@ function render(){
   const key=JSON.stringify({...state,book:null})
   if(previous===key)return
   previous=key
-  const {q='',kind='',list,available,sort}=state
+  const {q='',field='',topic='',fmt='',list,available,sort}=state
   if($('query').value!==q)$('query').value=q
   $('available').checked=!!available
   $('sort').value=['title','author'].includes(sort)?sort:'shelf'
   const matches=search(rows,q).filter(r=>!available||download(r))
-  $('kinds').replaceChildren()
-  for(const k of ['',...unique(rows,'kind')]){
-    const b=button(k||'全部馆藏',()=>change({kind:k,field:'',topic:'',fmt:''}))
-    b.append(el('span',matches.filter(r=>!k||r.kind===k).length))
-    b.setAttribute('aria-pressed',k===kind)
-    $('kinds').append(b)
-  }
-  let pool=rows.filter(r=>!kind||r.kind===kind)
-  for(const [id,label] of [['field','分类'],['topic','子分类'],['fmt','格式']]){
-    const values=unique(pool,id).sort((a,b)=>a.localeCompare(b,'zh'))
-    if(id==='topic'){
-      const prefixes=values.flatMap(t=>t.split(' / ').map((_,i,a)=>a.slice(0,i+1).join(' / ')))
-      values.splice(0,values.length,...new Set(prefixes))
-    }
-    $(id).replaceChildren(new Option('全部'+label,''),...values.map(x=>new Option(x,x)))
-    $(id).disabled=!values.length
-    if(state[id]){
-      $(id).value=state[id]
-      pool=pool.filter(r=>r[id]===state[id]||(id==='topic'&&r.topic.startsWith(state[id]+' / ')))
-    }
-  }
-  const allowed=new Set(pool)
-  const result=matches.filter(r=>allowed.has(r))
+  const formats=unique(rows,'fmt').sort()
+  $('fmt').replaceChildren(new Option('全部格式',''),...formats.map(x=>new Option(x,x)))
+  $('fmt').value=fmt
+  const filtered=matches.filter(r=>!fmt||r.fmt===fmt)
+  categories(filtered,field,topic)
+  const result=filtered.filter(r=>(!field||r.field===field)&&within(r,topic))
+  $('clear').hidden=!(q||field||topic||fmt||available)
   const by=sort==='title'?'zh':sort==='author'?'author':null
   if(by)result.sort((a,b)=>a[by].localeCompare(b[by],'zh')||a.id.localeCompare(b.id))
   const total=Math.ceil(result.length/24)
   const page=Math.max(1,Math.min(total,parseInt(state.page)||1))
-  $('heading').textContent=state.topic?.split(' / ').at(-1)||state.field||kind||'全部馆藏'
+  $('heading').textContent=topic.split(' / ').at(-1)||field||'全部馆藏'
   $('count').textContent='共 '+result.length+' 条'
   $('cards').classList.toggle('rows',!!list)
   $('grid').setAttribute('aria-pressed',!list)
@@ -161,20 +146,13 @@ function render(){
     $('pages').append(step('上一页',page-1),el('span',page+' / '+total),step('下一页',page+1))
   }
 }
-function filters(show){
-  $('filters').classList.toggle('show',show)
-  $('mobile').setAttribute('aria-expanded',show)
-  $('mobile').textContent=show?'收起':'筛选'
-}
-$('mobile').onclick=()=>filters(!$('filters').classList.contains('show'))
+$('allFields').onclick=()=>change({field:'',topic:''})
 $('toggle').onclick=directory
 $('close').onclick=dismiss
 dialog.oncancel=e=>{e.preventDefault();dismiss()}
 dialog.onclick=e=>{if(e.target===dialog)dismiss()}
 $('clear').onclick=$('reset').onclick=reset
 $('query').oninput=e=>change({q:e.target.value},true)
-$('field').onchange=e=>change({field:e.target.value,topic:'',fmt:''})
-$('topic').onchange=e=>change({topic:e.target.value,fmt:''})
 $('fmt').onchange=e=>change({fmt:e.target.value})
 $('sort').onchange=e=>change({sort:e.target.value})
 $('available').onchange=e=>change({available:e.target.checked?'1':''})
@@ -191,9 +169,9 @@ async function load(){
     const response=await fetch('./data/catalog.json',{cache:'no-cache'})
     if(!response.ok)throw Error()
     const data=await response.json()
-    if(!Array.isArray(data)||!data.every(r=>/^b\d{6}$/.test(r.id)&&['zh','author','field','kind','fmt'].every(k=>typeof r[k]==='string')))throw Error()
+    if(!Array.isArray(data)||!data.every(r=>/^b\d{6}$/.test(r.id)&&['zh','author','field','fmt'].every(k=>typeof r[k]==='string')))throw Error()
     rows=data
-    $('summary').textContent=rows.length+' 条馆藏　·　'+unique(rows,'kind').length+' 类资料　·　'+unique(rows,'field').length+' 个主分类'
+    $('summary').textContent=rows.length+' 条馆藏　·　'+unique(rows,'field').length+' 个主分类'
     const featured=['b100185','b100336','b100281'].map(id=>rows.find(r=>r.id===id))
     for(const r of [...new Set([...featured,...rows])].filter(r=>r&&cover(r)).slice(0,3)){
       const img=el('img')
@@ -217,7 +195,7 @@ function directory(){
       $('directory').close()
       state={}
       change(params)
-      $('heading').scrollIntoView()
+      $('browse').scrollIntoView()
     })
   }
   tree.append(entry('全部馆藏 ('+rows.length+')',{}))
@@ -241,6 +219,65 @@ function directory(){
     }
     parent.append(group)
   }
-  for(const field of unique(rows,'field'))branch(tree,rows.filter(r=>r.field===field),field)
+  for(const field of fields())branch(tree,rows.filter(r=>r.field===field),field)
   $('directory').showModal()
+}
+
+const subjects=new Map([
+  ['数学','<circle cx="23" cy="23" r="17"/><path d="M6 23 33 9v28ZM6 23h34M29 11l4 7 6-3"/>'],
+  ['物理学',[0,60,120].map(a=>'<ellipse cx="23" cy="23" rx="21" ry="8" transform="rotate('+a+' 23 23)"/>').join('')+'<circle cx="23" cy="23" r="2"/>'],
+  ['哲学','<path d="M5 11 23 4l18 7v4H5ZM9 19h28M12 19v17m5-17v17m12-17v17m5-17v17M9 36h28M5 41h36"/>'],
+  ['历史','<path d="M9 5h28M9 41h28M12 5q0 13 11 18Q12 28 12 41M34 5q0 13-11 18 11 5 11 18M14 14h18M14 40l9-7 9 7"/>'],
+  ['arXiv','<path d="M9 4h19l9 9v29H9ZM27 4v10h10M15 21h16m-16 7h16m-16 7h9"/>'],
+  ['群友的笔记','<path d="m6 35 2-9L30 4l7 7-22 22ZM8 26l7 7m10-24 7 7M6 41h34"/>']
+])
+function fields(){
+  const names=unique(rows,'field')
+  return [...new Set([...subjects.keys()].filter(f=>names.includes(f)).concat(names))]
+}
+function within(r,topic){
+  return !topic||r.topic===topic||r.topic?.startsWith(topic+' / ')
+}
+function categories(filtered,field,topic){
+  const focus=document.activeElement
+  const main=$('subjects'),levels=$('levels')
+  const restore=main.contains(focus)||levels.contains(focus)
+  $('allFields').setAttribute('aria-pressed',!field)
+  main.replaceChildren()
+  levels.replaceChildren()
+  for(const f of fields()){
+    const b=button('',()=>change({field:f,topic:''}))
+    b.dataset.field=f
+    b.setAttribute('aria-pressed',field===f)
+    const icon=el('span')
+    icon.setAttribute('aria-hidden','true')
+    icon.innerHTML='<svg viewBox="0 0 46 46">'+(subjects.get(f)||'<path d="M4 10h14l5 5h19v23H4Z"/>')+'</svg>'
+    b.append(el('strong',f),el('small',filtered.filter(r=>r.field===f).length+' 条'),icon)
+    main.append(b)
+  }
+  const paths=unique(rows.filter(r=>r.field===field),'topic')
+  const items=filtered.filter(r=>r.field===field)
+  const parts=topic?topic.split(' / '):[]
+  for(let i=0;field&&i<=parts.length;i++){
+    const parent=parts.slice(0,i).join(' / ')
+    const prefix=parent?parent+' / ':''
+    const names=new Set(paths.filter(t=>t.startsWith(prefix)).map(t=>t.slice(prefix.length).split(' / ')[0]))
+    if(!names.size)break
+    const nav=el('nav'),label=parts[i-1]||field
+    nav.setAttribute('aria-label',label+'子分类')
+    for(const name of ['',...names]){
+      const path=name?prefix+name:parent
+      const b=button(name||'全部'+label,()=>change({topic:path}))
+      b.dataset.topic=path
+      b.setAttribute('aria-pressed',name===(parts[i]||''))
+      b.append(el('small',items.filter(r=>within(r,path)).length))
+      nav.append(b)
+    }
+    levels.append(nav)
+  }
+  if(restore){
+    const next=[...$('browse').querySelectorAll('nav button')].find(b=>
+      b.dataset.field===focus.dataset.field&&b.dataset.topic===focus.dataset.topic)
+    next?.focus({preventScroll:true})
+  }
 }

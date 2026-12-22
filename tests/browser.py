@@ -21,7 +21,7 @@ with sync_playwright() as pw:
             p.set_viewport_size({'width':width,'height':850})
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
             if engine==pw.chromium and width in (1440,360):
-                p.evaluate('document.activeElement.blur()'); p.mouse.move(0,0); p.wait_for_timeout(200)
+                p.evaluate('document.activeElement.blur();window.scrollTo(0,0)'); p.mouse.move(0,0); p.wait_for_timeout(200)
                 p.screenshot(path=f'../view{width}.png')
             p.locator('.item').first.focus()
             p.keyboard.press('Enter')
@@ -39,14 +39,30 @@ with sync_playwright() as pw:
         p.wait_for_selector('dialog',state='hidden')
         assert p.input_value('#query')=='微分几何'
         p.fill('#query','')
-        p.click('#mobile')
+        assert p.locator('#subjects button:visible').count()==6
+        assert not p.locator('#kinds,#field,#topic').count()
+        p.click('#subjects [data-field="物理学"]')
+        p.click('#levels [data-topic="四大力学"]')
+        child='#levels [data-topic="四大力学 / 电磁学"]'
+        p.click(child)
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        if engine==pw.chromium:
+            p.locator('#browse').screenshot(path='../physics-mobile.png')
+        p.go_back()
+        p.wait_for_selector(child+'[aria-pressed=false]')
+        p.click(child)
+        assert p.locator('.item').count()==3
+        p.reload()
+        p.wait_for_selector(child+'[aria-pressed=true]')
+        p.click('#allFields')
+        assert not p.locator('#levels button').count()
         p.check('#available')
         assert p.locator('.item').count()==24
         p.click('#toggle')
         p.get_by_text('物理学 · 203',exact=True).click()
         p.get_by_text('四大力学 · 31',exact=True).click()
         p.get_by_text('电磁学 · 3',exact=True).click()
-        assert p.input_value('#topic')=='四大力学 / 电磁学'
+        assert p.locator(child).get_attribute('aria-pressed')=='true'
         p.click('#list')
         assert p.locator('.cards.rows').count()==1
         p.fill('#query','PRIVATE_MARK')

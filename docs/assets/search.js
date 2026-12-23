@@ -10,17 +10,18 @@ function search(rows,q) {
     return terms.every(t=>index.includes(t))
   })
 }
-const cloudOrigin='https://cangshushi-api.cangshushi.workers.dev'
+const cloudOrigin='https://books.instanton31.online'
+const backupOrigin='https://cangshushi-api.cangshushi.workers.dev'
 function download(r){
   const valid=/^b\d{6}$/.test(r.id)&&/^(PDF|TXT|MD|TEX|HTML|ZIP|DOCX|EPUB|DJVU)$/.test(r.fmt)&&
     /^[a-f0-9]{64}$/.test(r.sha256)&&Number.isSafeInteger(r.bytes)&&r.bytes>0
   if(!valid)return false
-  if(r.downloadUrl===cloudOrigin+'/download/'+r.id)return /^b1\d{5}$/.test(r.id)
+  if([cloudOrigin,backupOrigin].some(origin=>r.downloadUrl===origin+'/download/'+r.id))return /^b1\d{5}$/.test(r.id)
   return ['PDF','TXT','EPUB'].includes(r.fmt)&&r.downloadUrl==='files/'+r.id+'-'+r.sha256.slice(0,12)+'.'+r.fmt.toLowerCase()
 }
-function bookFile(r,mode){
+function bookFile(r,mode,backup=false){
   if(!download(r)||!['read','download'].includes(mode))throw Error('无效的文件请求')
-  return r.downloadUrl.startsWith('files/')?r.downloadUrl:cloudOrigin+'/'+mode+'/'+r.id
+  return r.downloadUrl.startsWith('files/')?r.downloadUrl:(backup?backupOrigin:cloudOrigin)+'/'+mode+'/'+r.id
 }
 if(typeof module!=='undefined')module.exports={search,download,bookFile}
 

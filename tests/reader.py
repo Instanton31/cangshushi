@@ -43,9 +43,17 @@ with sync_playwright() as pw:
                 p.route('**/read/b100174',lambda route:route.fulfill(
                     body=data.getvalue(),content_type='application/pdf',
                     headers={'Access-Control-Allow-Origin':'*'}))
+                primary='https://books.instanton31.online/read/b100174'
+                if not chapters:
+                    p.route(primary,lambda route:route.abort())
                 p.goto(url+'reader.html#b100174')
                 p.wait_for_selector('canvas')
                 assert p.input_value('#layout')=='scroll'
+                host='books.instanton31.online' if chapters else 'cangshushi-api.cangshushi.workers.dev'
+                assert p.get_attribute('#save','href')=='https://'+host+'/download/b100174'
+                if not chapters:
+                    assert '备用' in p.inner_text('#source')
+                    p.unroute(primary)
                 p.click('#index')
                 if chapters:
                     p.get_by_text('第二章',exact=True).click()

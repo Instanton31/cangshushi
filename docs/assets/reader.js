@@ -228,12 +228,21 @@ async function init(){
     $('back').onclick=e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();history.back()}}
   }
   const url=bookFile(row,'read')
+  const backup=bookFile(row,'read',true)
+  let fallback=false
   note('正在连接书籍服务…')
-  await openFile(url)
+  try{
+    await openFile(url)
+  }catch(error){
+    if(url===backup||!navigator.onLine||error?.status===404||error?.name==='InvalidPDFException')throw error
+    fallback=true
+    note('主线路暂时不可用，正在连接备用线路…')
+    await openFile(backup)
+  }
   note('正在排版…')
-  $('source').textContent=url.startsWith('https:')?'云端阅读 · R2':'本站阅读'
+  $('source').textContent=url.startsWith('https:')?(fallback?'云端阅读 · R2 备用':'云端阅读 · R2'):'本站阅读'
   $('save').hidden=false
-  $('save').href=bookFile(row,'download')
+  $('save').href=bookFile(row,'download',fallback)
   $('save').download=row.downloadName
   $('pages').hidden=!pdf
   $('index').hidden=!pdf

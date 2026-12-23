@@ -27,7 +27,7 @@ def verify(root):
             raw=(root/row['cover']).read_bytes()
             check(raw[8:12]==b'WEBP' and not any(x in raw for x in (b'EXIF',b'XMP ')),'封面异常')
         if row.get('downloadUrl','').startswith('https:'):
-            check(re.fullmatch(r'b1\d{5}',uid) and row['downloadUrl']=='https://cangshushi-api.cangshushi.workers.dev/download/'+uid,'云端地址异常')
+            check(re.fullmatch(r'b1\d{5}',uid) and row['downloadUrl']=='https://books.instanton31.online/download/'+uid,'云端地址异常')
             check(row['fmt'] in 'PDF TXT MD TEX DOCX EPUB DJVU HTML ZIP'.split() and row['bytes']>0 and re.fullmatch(r'[a-f0-9]{64}',row['sha256']),'云端文件异常')
             check(row['downloadName']==uid+'.'+row['fmt'].lower(),'文件名异常')
         elif 'downloadUrl' in row:

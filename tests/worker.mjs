@@ -4,7 +4,7 @@ import rows from '../docs/data/catalog.json' with {type:'json'}
 import service from '../worker/index.mjs'
 import helpers from '../docs/assets/search.js'
 const live=process.argv.includes('--live')
-const origin='https://cangshushi-api.cangshushi.workers.dev'
+const origin='https://books.instanton31.online'
 const keys=new Map(rows.map(r=>['private/science-v1/'+r.sha256+'.'+r.fmt.toLowerCase(),r.bytes]))
 const BOOKS={
  async head(k){return {size:keys.get(k),httpEtag:'"mock"'}},
@@ -23,6 +23,9 @@ assert.equal(new Set(rows.map(r=>r.id)).size,473)
 assert.equal(keys.size,434)
 for(const r of rows){
  assert(helpers.download(r))
+ assert.equal(helpers.bookFile(r,'download'),origin+'/download/'+r.id)
+ assert.equal(helpers.bookFile(r,'read'),origin+'/read/'+r.id)
+ assert.equal(helpers.bookFile(r,'download',true),'https://cangshushi-api.cangshushi.workers.dev/download/'+r.id)
  if(!live){
   const res=await check('/download/'+r.id,200,'HEAD')
   assert.equal(Number(res.headers.get('Content-Length')),r.bytes)

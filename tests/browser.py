@@ -17,6 +17,23 @@ with sync_playwright() as pw:
         p.goto(url)
         p.wait_for_selector('.item')
         assert p.locator('.item').count()==24
+        def order():
+            return p.locator('.item').evaluate_all('items=>items.map(b=>b.dataset.id)')
+        def covers():
+            return p.locator('#fan img').evaluate_all('items=>items.map(b=>b.src)')
+        first,featured=order(),covers()
+        assert len(set(featured))==3
+        p.click('#pages button:last-child')
+        assert set(first).isdisjoint(order())
+        p.click('#pages button:first-child')
+        assert first==order() and featured==covers()
+        p.select_option('#sort','shelf')
+        assert order()==[r['id'] for r in rows[:24]]
+        p.select_option('#sort','random')
+        assert order()==first
+        p.reload()
+        p.wait_for_selector('.item')
+        assert order()!=first and covers()!=featured
         for width in (1440,768,390,360):
             p.set_viewport_size({'width':width,'height':850})
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')

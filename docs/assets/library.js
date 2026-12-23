@@ -143,7 +143,7 @@ function render(){
   const {q='',field='',topic='',fmt='',list,available,sort}=state
   if($('query').value!==q)$('query').value=q
   $('available').checked=!!available
-  $('sort').value=['title','author'].includes(sort)?sort:'shelf'
+  $('sort').value=['title','author','shelf'].includes(sort)?sort:'random'
   const matches=search(rows,q).filter(r=>!available||download(r))
   const formats=unique(rows,'fmt').sort()
   $('fmt').replaceChildren(new Option('全部格式',''),...formats.map(x=>new Option(x,x)))
@@ -153,6 +153,7 @@ function render(){
   const result=filtered.filter(r=>(!field||r.field===field)&&within(r,topic))
   $('clear').hidden=!(q||field||topic||fmt||available)
   const by=sort==='title'?'zh':sort==='author'?'author':null
+  if($('sort').value==='random')result.sort((a,b)=>rank.get(a)-rank.get(b))
   if(by)result.sort((a,b)=>a[by].localeCompare(b[by],'zh')||a.id.localeCompare(b.id))
   const total=Math.ceil(result.length/24)
   const page=Math.max(1,Math.min(total,parseInt(state.page)||1))
@@ -165,6 +166,7 @@ function render(){
   for(const r of result.slice(24*(page-1),24*page)){
     const b=button('',()=>openBook(r))
     b.className='item'
+    b.dataset.id=r.id
     const by=(r.role?r.role+' · ':'')+(r.author||'署名待核实')
     const title=r.en||r.parallel||''
     b.title=[r.zh,title,by].filter(Boolean).join('\n')
@@ -216,6 +218,37 @@ window.onkeydown=e=>{
     $('query').focus()
   }
 }
+// One permutation per load keeps pagination stable without reordering the category tree.
+const rank=new Map()
+function randomize(){
+  const shuffled=rows.slice()
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    const tmp=shuffled[i]
+    shuffled[i]=shuffled[j]
+    shuffled[j]=tmp
+  }
+  rank.clear()
+  shuffled.forEach((r,i)=>rank.set(r,i))
+
+  // Prefer book covers over scanned notes, with distinct titles and files.
+  const pool=shuffled.filter(cover)
+  const candidates=pool.filter(r=>r.kind==='书籍与教材')
+  const files=new Set(),titles=new Set()
+  const fan=$('fan')
+  fan.replaceChildren()
+  for(const r of [...candidates,...pool]){
+    if(files.has(r.sha256||r.id)||titles.has(r.zh))continue
+    files.add(r.sha256||r.id)
+    titles.add(r.zh)
+    const img=el('img')
+    img.alt=''
+    img.onerror=()=>img.remove()
+    img.src=r.cover
+    fan.append(img)
+    if(fan.childElementCount===3)break
+  }
+}
 async function load(){
   try{
     const response=await fetch('./data/catalog.json',{cache:'no-cache'})
@@ -224,14 +257,7 @@ async function load(){
     if(!Array.isArray(data)||!data.every(r=>/^b\d{6}$/.test(r.id)&&['zh','author','field','fmt'].every(k=>typeof r[k]==='string')))throw Error()
     rows=data
     $('summary').textContent=rows.length+' 条馆藏　·　'+unique(rows,'field').length+' 个主分类'
-    const featured=['b100185','b100336','b100281'].map(id=>rows.find(r=>r.id===id))
-    for(const r of [...new Set([...featured,...rows])].filter(r=>r&&cover(r)).slice(0,3)){
-      const img=el('img')
-      img.alt=''
-      img.onerror=()=>img.remove()
-      img.src=r.cover
-      $('fan').append(img)
-    }
+    randomize()
     resume()
     previous=undefined
     render()

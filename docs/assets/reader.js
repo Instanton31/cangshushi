@@ -12,6 +12,7 @@ function failure(error){
     error?.message==='timeout'?'连接书籍服务超时，请稍后重试。':
     error?.status===404?'书籍文件暂不可用。':
     error?.name==='InvalidPDFException'?'无法解析这份 PDF。':
+    pdf&&error instanceof TypeError?'浏览器绘制书页失败，请更新浏览器或打开原件。':
     '暂时无法载入书籍，请检查网络或稍后重试。'
   note(message)
   const retry=document.createElement('button')
@@ -246,8 +247,8 @@ function size(step,pointer){
 }
 async function openFile(url){
   if(row.fmt==='PDF'){
-    lib=await import('./pdfjs/pdf.min.mjs')
-    lib.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.min.mjs',import.meta.url).href
+    lib=await import('./pdfjs/pdf.min.mjs?v=12')
+    lib.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.min.mjs?v=12',import.meta.url).href
     const task=lib.getDocument({cMapUrl:new URL('./pdfjs/cmaps/',import.meta.url).href,cMapPacked:true,
       url:new URL(url,location.href).href,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true,isEvalSupported:false,useWasm:false})
     let timer

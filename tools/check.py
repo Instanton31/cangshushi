@@ -3,8 +3,8 @@ from pathlib import Path
 import subprocess, re, sys
 from catalog import read,check,validate,digest,REPO,STATIC,CMAPS
 
-# pdfjs-dist 5.7.284 contains literal file:// URL handling. Pin exact upstream bytes.
-PDFJS={'assets/pdfjs/LICENSE': '0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594', 'assets/pdfjs/pdf.min.mjs': 'b0fc97331dc1fc03c4a381ebdd88f751a4d12de4ec97fa1faf18bb37721a4b5b', 'assets/pdfjs/pdf.worker.min.mjs': '52fadd5b81b6abd1eb665bab0c3749a8ad6a293fcb6ee9d9e0309f29d4f82619'}
+# pdfjs-dist 5.7.284 legacy/build contains literal file:// URL handling. Pin exact upstream bytes.
+PDFJS={'assets/pdfjs/LICENSE': '0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594', 'assets/pdfjs/pdf.min.mjs': '93a1c3b8106822070313c9a001623d086be33bc1f7743081eef27353f7266959', 'assets/pdfjs/pdf.worker.min.mjs': 'cd10f3bdfa9bb5eb7632776675385f5948f4b09afe6b8b563b6199aa99d5da52'}
 
 def verify(root):
     expected=set(STATIC)|{'data/catalog.json'}

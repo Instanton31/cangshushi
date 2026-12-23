@@ -26,6 +26,13 @@ with sync_playwright() as pw:
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('console',lambda m:print(m.text[:160]) if m.type=='error' else None)
         if not live:
+            # Simulate a mobile engine missing newer Map methods in both contexts.
+            if engine.name=='chromium':
+                missing='delete Map.prototype.getOrInsertComputed;delete Map.prototype.getOrInsert;'
+                p.add_init_script(missing)
+                p.route('**/pdfjs/pdf.worker.min.mjs*',lambda route:route.fulfill(
+                    body=missing+(ROOT/'assets/pdfjs/pdf.worker.min.mjs').read_text('utf8'),
+                    content_type='text/javascript'))
             p.goto(url+'reader.html#b000001')
             p.wait_for_selector('#notice')
             p.wait_for_function("document.querySelector('#notice').textContent.includes('暂时没有')")
@@ -47,7 +54,8 @@ with sync_playwright() as pw:
                 if not chapters:
                     p.route(primary,lambda route:route.abort())
                 p.goto(url+'reader.html#b100174')
-                p.wait_for_selector('canvas')
+                p.wait_for_selector('.leaf .textLayer')
+                assert not p.is_visible('#notice button')
                 assert p.input_value('#layout')=='scroll'
                 host='books.instanton31.online' if chapters else 'cangshushi-api.cangshushi.workers.dev'
                 assert p.get_attribute('#save','href')=='https://'+host+'/download/b100174'

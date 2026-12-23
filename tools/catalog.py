@@ -3,7 +3,9 @@ import hashlib, json, re, shutil, sys, tempfile, zipfile, io
 from pathlib import Path
 
 REPO=Path(__file__).resolve().parents[1]
-STATIC=['index.html','.nojekyll','assets/library.css','assets/library.js','assets/search.js',
+STATIC=['site.webmanifest','assets/icon.svg','assets/icon-32.png','assets/apple-touch-icon.png',
+        'assets/icon-192.png','assets/icon-512.png',
+        'index.html','.nojekyll','assets/library.css','assets/library.js','assets/search.js',
         'reader.html','assets/reader.css','assets/reader.js','assets/pdfjs/LICENSE',
         'assets/pdfjs/pdf.min.mjs','assets/pdfjs/pdf.worker.min.mjs']
 CMAPS=['assets/pdfjs/cmaps/'+p.name for p in sorted((REPO/'docs/assets/pdfjs/cmaps').iterdir(),key=lambda p:p.name)]

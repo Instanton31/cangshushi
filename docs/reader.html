@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>在线阅读 · 藏书室</title>
-<link rel="stylesheet" href="assets/reader.css?v=7">
+<link rel="stylesheet" href="assets/reader.css?v=9">
 </head>
 <body>
 <header>
@@ -28,7 +28,7 @@
     <button id="plus" aria-label="放大">＋</button>
   </div>
   <div id="pdfTools">
-    <select id="layout" aria-label="页面布局"><option value="single">单页</option><option value="scroll">连续</option><option value="pair">双页</option></select>
+    <select id="layout" aria-label="页面布局"><option value="single">单页</option><option value="scroll" selected>连续滚动</option><option value="pair">双页</option></select>
     <button id="crop" title="逐页检测左右白边，再次点击恢复">裁白边</button>
     <button id="mark" title="添加书签或批注 (B)">＋书签</button>
   </div>
@@ -49,7 +49,7 @@
 <progress id="track" hidden aria-label="阅读进度"></progress>
 <footer><span id="source"></span><span id="progress"></span></footer>
 <dialog aria-labelledby="indexTitle"><button id="close">关闭</button><div class="tabs"><button id="outline">目录</button><button id="thumbs">缩略图</button><button id="notes">书签</button></div><h2 id="indexTitle">目录</h2><section></section></dialog>
-<script src="assets/search.js?v=7"></script>
-<script type="module" src="assets/reader.js?v=7"></script>
+<script src="assets/search.js?v=9"></script>
+<script type="module" src="assets/reader.js?v=9"></script>
 </body>
 </html>

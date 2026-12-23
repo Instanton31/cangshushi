@@ -1,7 +1,7 @@
 """Verify exact public file inventory and staged paths."""
 from pathlib import Path
 import subprocess, re, sys
-from catalog import read,check,validate,digest,REPO,STATIC
+from catalog import read,check,validate,digest,REPO,STATIC,CMAPS
 
 # pdfjs-dist 5.7.284 contains literal file:// URL handling. Pin exact upstream bytes.
 PDFJS={'assets/pdfjs/LICENSE': '0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594', 'assets/pdfjs/pdf.min.mjs': 'b0fc97331dc1fc03c4a381ebdd88f751a4d12de4ec97fa1faf18bb37721a4b5b', 'assets/pdfjs/pdf.worker.min.mjs': '52fadd5b81b6abd1eb665bab0c3749a8ad6a293fcb6ee9d9e0309f29d4f82619'}
@@ -38,6 +38,8 @@ def verify(root):
             validate(data,row['fmt'])
             check(len(data)==row['bytes'] and digest(data)==row['sha256'],'下载摘要异常')
     check({p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}==expected,'发布目录文件不一致')
+    check(digest(b''.join(Path(name).name.encode()+bytes.fromhex(digest((root/name).read_bytes()))
+                          for name in CMAPS))=='b28108b72a98aa66e06e19a0f3612e6521946f67602f512c2998589b1f78815e','PDF.js CMap 资源异常')
     for name in expected:
         p=root/name
         check(p.resolve().is_relative_to(root.resolve()) and not p.is_symlink(),'非法链接')

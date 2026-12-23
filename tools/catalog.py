@@ -6,6 +6,8 @@ REPO=Path(__file__).resolve().parents[1]
 STATIC=['index.html','.nojekyll','assets/library.css','assets/library.js','assets/search.js',
         'reader.html','assets/reader.css','assets/reader.js','assets/pdfjs/LICENSE',
         'assets/pdfjs/pdf.min.mjs','assets/pdfjs/pdf.worker.min.mjs']
+CMAPS=['assets/pdfjs/cmaps/'+p.name for p in sorted((REPO/'docs/assets/pdfjs/cmaps').iterdir(),key=lambda p:p.name)]
+STATIC.extend(CMAPS)
 KEYS='zh en author kind field topic fmt'.split()
 MB=1024**2
 

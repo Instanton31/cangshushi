@@ -32,7 +32,7 @@ function remember(){
 function restore(){
   try{return Number(localStorage.getItem(key))||1}catch{return 1}
 }
-let lib,observer,mode='single',autoCrop=false,needle='',scrollFrame
+let lib,observer,mode='scroll',autoCrop=false,needle='',scrollFrame
 const sheet=$('sheet')
 const pages=new Map()
 function setPage(n){
@@ -198,7 +198,8 @@ async function openFile(url){
   if(row.fmt==='PDF'){
     lib=await import('./pdfjs/pdf.min.mjs')
     lib.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.min.mjs',import.meta.url).href
-    const task=lib.getDocument({url:new URL(url,location.href).href,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true,isEvalSupported:false,useWasm:false})
+    const task=lib.getDocument({cMapUrl:new URL('./pdfjs/cmaps/',import.meta.url).href,cMapPacked:true,
+      url:new URL(url,location.href).href,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true,isEvalSupported:false,useWasm:false})
     let timer
     try{
       pdf=await Promise.race([task.promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),60000)})])
@@ -247,7 +248,7 @@ async function init(){
       const saved=JSON.parse(localStorage.getItem('trim:'+key)||'null')
       if(Array.isArray(saved)&&saved.length===2&&saved.every(v=>v===null||Number.isFinite(v)&&v>=0&&v<=.22))custom=saved
       autoCrop=localStorage.getItem('crop:'+key)==='1'
-      const layout=localStorage.getItem('layout:'+key)
+      const layout=localStorage.getItem('layout:v9:'+key)
       if(['single','scroll','pair'].includes(layout))mode=layout
     }catch{}
     cropLabel()
@@ -485,7 +486,7 @@ $('notes').onclick=()=>{
 }
 $('layout').onchange=()=>{
   mode=$('layout').value
-  try{localStorage.setItem('layout:'+key,mode)}catch{}
+  try{localStorage.setItem('layout:v9:'+key,mode)}catch{}
   render(current).catch(failure)
 }
 const margins=new Map()

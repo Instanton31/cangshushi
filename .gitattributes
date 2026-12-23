@@ -1,4 +1,5 @@
 * text=auto eol=lf
 docs/files/* -text
 *.webp -text
-docs/assets/pdfjs/* -text
+docs/assets/pdfjs/** -text
+docs/assets/pdfjs/cmaps/*.bcmap binary

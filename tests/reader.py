@@ -45,6 +45,7 @@ with sync_playwright() as pw:
                     headers={'Access-Control-Allow-Origin':'*'}))
                 p.goto(url+'reader.html#b100174')
                 p.wait_for_selector('canvas')
+                assert p.input_value('#layout')=='scroll'
                 p.click('#index')
                 if chapters:
                     p.get_by_text('第二章',exact=True).click()

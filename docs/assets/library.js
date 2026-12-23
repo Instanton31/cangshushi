@@ -30,9 +30,13 @@ function cover(r){
 }
 function art(r,cls){
   const box=el('div','',cls)
-  box.style.background=['#e6ebe4','#f1e8dd','#e3e9ec','#ece6dd','#e5ebe7'][Number(r.id.slice(1))%5]
-  const fallback=()=>box.replaceChildren(el('span',r.zh,'synthetic'))
-  if(!cover(r)) fallback()
+  const fallback=()=>{
+    const title=el('span',r.zh,'synthetic')
+    title.prepend(el('small',r.field+' / '+r.fmt))
+    title.append(el('small',r.author))
+    box.replaceChildren(title)
+  }
+  if(!cover(r)||r.field==='群友的笔记'||r.field==='arXiv'||r.topic==='物理学经典文献翻译') fallback()
   else {
     const img=el('img')
     img.alt=''
@@ -78,7 +82,8 @@ function detail(r){
       a.href=bookFile(r,'download')
       a.download=r.downloadName
       if(['PDF','TXT'].includes(r.fmt)){
-        const read=el('a','在线阅读','read')
+        const page=r.fmt==='PDF'&&readingPage(r)
+        const read=el('a',page>1?'继续阅读 · 第 '+page+' 页':'在线阅读','read')
         read.href='./reader.html#'+r.id
         actions.append(read)
       }
@@ -94,6 +99,35 @@ function detail(r){
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
 }
+function readingPage(r){
+  try{
+    const page=Number(localStorage.getItem('reading:'+r.sha256))
+    return Number.isSafeInteger(page)&&page>0?page:0
+  }catch{return 0}
+}
+function resume(){
+  const strip=$('resume')
+  strip.hidden=true
+  try{
+    const id=localStorage.getItem('library:last')
+    const book=rows.find(r=>r.id===id&&r.fmt==='PDF'&&download(r))
+    if(!book)return
+    const page=readingPage(book)
+    if(!page)return
+    const link=el('a')
+    link.href='./reader.html#'+book.id
+    link.append(el('strong','继续阅读'),el('span',book.zh),el('small','第 '+page+' 页 ›'))
+    const hide=button('×',()=>{
+      strip.hidden=true
+      try{localStorage.removeItem('library:last')}catch{}
+    })
+    hide.setAttribute('aria-label','隐藏继续阅读，保留页码')
+    strip.replaceChildren(link,hide)
+    strip.hidden=false
+  }catch{}
+}
+window.addEventListener('pageshow',resume)
+window.addEventListener('storage',resume)
 function render(){
   state=Object.fromEntries(new URLSearchParams(location.hash.slice(1)))
   if('book' in state){
@@ -136,7 +170,22 @@ function render(){
     b.title=[r.zh,title,by].filter(Boolean).join('\n')
     b.append(art(r,'tray'),el('span',r.zh,'name'),el('span',title,'by original'),el('span',by,'by'),
       el('span',r.field+' · '+r.fmt+' · '+(download(r)?(['PDF','TXT'].includes(r.fmt)?'阅读 / 下载':'可下载'):'仅书目'),download(r)?'minor yes':'minor'))
-    $('cards').append(b)
+    const card=el('div','','volume')
+    card.append(b)
+    if(download(r)){
+      const quick=el('div','','quick')
+      if(['PDF','TXT'].includes(r.fmt)){
+        const read=el('a','阅读')
+        read.href='./reader.html#'+r.id
+        quick.append(read)
+      }
+      const save=el('a','下载')
+      save.href=bookFile(r,'download')
+      save.download=r.downloadName
+      quick.append(button('详情',()=>openBook(r)),save)
+      card.append(quick)
+    }
+    $('cards').append(card)
   }
   $('empty').hidden=!!result.length
   $('pages').replaceChildren()
@@ -183,6 +232,7 @@ async function load(){
       img.src=r.cover
       $('fan').append(img)
     }
+    resume()
     previous=undefined
     render()
   }catch{
@@ -257,6 +307,17 @@ function categories(filtered,field,topic){
     icon.innerHTML='<svg viewBox="0 0 46 46">'+(subjects.get(f)||'<path d="M4 10h14l5 5h19v23H4Z"/>')+'</svg>'
     b.append(el('strong',f),el('small',filtered.filter(r=>r.field===f).length+' 条'),icon)
     main.append(b)
+  }
+  const trail=$('crumb')
+  trail.replaceChildren()
+  if(field){
+    const labels=['全部馆藏',field,...(topic?topic.split(' / '):[])]
+    labels.forEach((label,i)=>{
+      if(i)trail.append(el('span','/'))
+      trail.append(i===labels.length-1?el('strong',label):button(label,()=>change({
+        field:i?field:'',topic:labels.slice(2,i+1).join(' / ')
+      })))
+    })
   }
   const paths=unique(rows.filter(r=>r.field===field),'topic')
   const items=filtered.filter(r=>r.field===field)

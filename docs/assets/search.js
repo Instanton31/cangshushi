@@ -23,3 +23,21 @@ function bookFile(r,mode){
   return r.downloadUrl.startsWith('files/')?r.downloadUrl:cloudOrigin+'/'+mode+'/'+r.id
 }
 if(typeof module!=='undefined')module.exports={search,download,bookFile}
+
+if(typeof document!=='undefined'){
+  const appearance=document.getElementById('appearance')
+  const system=matchMedia('(prefers-color-scheme: dark)')
+  function theme(){
+    let mode='auto'
+    try{mode=localStorage.getItem('library:theme')||mode}catch{}
+    if(appearance)appearance.value=mode
+    document.documentElement.dataset.theme=(mode==='dark'||(mode==='auto'&&system.matches))?'dark':'light'
+  }
+  if(appearance)appearance.onchange=()=>{
+    try{localStorage.setItem('library:theme',appearance.value)}catch{}
+    theme()
+  }
+  system.addEventListener('change',theme)
+  window.addEventListener('pageshow',theme)
+  theme()
+}

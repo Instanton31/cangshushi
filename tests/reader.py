@@ -29,6 +29,46 @@ with sync_playwright() as pw:
             p.goto(url+'reader.html#b000001')
             p.wait_for_selector('#notice')
             p.wait_for_function("document.querySelector('#notice').textContent.includes('暂时没有')")
+            from pypdf import PdfWriter
+            from io import BytesIO
+            for chapters in (True,False):
+                doc=PdfWriter()
+                for _ in range(43):
+                    doc.add_blank_page(width=612,height=1100)
+                if chapters:
+                    parent=doc.add_outline_item('基础',0)
+                    doc.add_outline_item('第二章',41,parent=parent)
+                data=BytesIO()
+                doc.write(data)
+                p.route('**/read/b100174',lambda route:route.fulfill(
+                    body=data.getvalue(),content_type='application/pdf',
+                    headers={'Access-Control-Allow-Origin':'*'}))
+                p.goto(url+'reader.html#b100174')
+                p.wait_for_selector('canvas')
+                p.click('#index')
+                if chapters:
+                    p.get_by_text('第二章',exact=True).click()
+                else:
+                    p.locator('summary').last.click()
+                    p.get_by_text('第 42 页',exact=True).click()
+                p.wait_for_function('document.querySelector("#track").value===42')
+                assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                p.click('#plus')
+                p.wait_for_function('document.querySelector("#fit").textContent==="120%"')
+                p.select_option('#layout','scroll')
+                p.wait_for_selector('.scroll canvas')
+                assert p.locator('.scroll canvas').count()<12
+                p.select_option('#layout','pair')
+                p.wait_for_selector('.pair .leaf:nth-child(2) canvas')
+                p.once('dialog',lambda d:d.accept('本地测试'))
+                p.click('#mark')
+                assert '本地测试' in p.inner_text('dialog')
+                p.click('#close')
+                p.goto(url)
+                p.wait_for_selector('#resume a')
+                assert '42' in p.inner_text('#resume')
+                p.unroute('**/read/b100174')
+                p.evaluate('localStorage.clear()')
         else:
             p.goto(url+'#book=b100541')
             p.click('.read')

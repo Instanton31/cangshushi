@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>在线阅读 · 藏书室</title>
-<link rel="stylesheet" href="assets/reader.css">
+<link rel="stylesheet" href="assets/reader.css?v=7">
 </head>
 <body>
 <header>
   <a id="back" href="./">‹ 藏书室</a>
   <strong id="title">在线阅读</strong>
+  <button id="options" aria-label="阅读设置">设置</button>
   <button id="dark" aria-pressed="false" title="切换阅读背景">夜间</button>
   <a id="save" hidden>下载</a>
 </header>
@@ -26,12 +27,18 @@
     <button id="fit" title="恢复适宽" aria-label="适应宽度">适宽</button>
     <button id="plus" aria-label="放大">＋</button>
   </div>
+  <div id="pdfTools">
+    <select id="layout" aria-label="页面布局"><option value="single">单页</option><option value="scroll">连续</option><option value="pair">双页</option></select>
+    <button id="crop" title="逐页检测左右白边，再次点击恢复">裁白边</button>
+    <button id="mark" title="添加书签或批注 (B)">＋书签</button>
+  </div>
   <button id="find">查找</button>
+  <button id="help" aria-label="快捷键帮助">?</button>
   <button id="full">全屏</button>
 </nav>
 <form hidden>
   <input type="search" id="term" placeholder="输入正文关键词" aria-label="正文搜索" required>
-  <button>下一处</button>
+  <button>下一页匹配</button>
   <button id="cancel" type="button">关闭</button>
   <span id="matches" role="status"></span>
 </form>
@@ -39,9 +46,10 @@
   <p id="notice" role="status">正在打开书籍…</p>
   <div id="sheet"></div>
 </main>
+<progress id="track" hidden aria-label="阅读进度"></progress>
 <footer><span id="source"></span><span id="progress"></span></footer>
-<dialog><button id="close">关闭</button><h2>目录</h2><section></section></dialog>
-<script src="assets/search.js?v=3"></script>
-<script type="module" src="assets/reader.js?v=3"></script>
+<dialog aria-labelledby="indexTitle"><button id="close">关闭</button><div class="tabs"><button id="outline">目录</button><button id="thumbs">缩略图</button><button id="notes">书签</button></div><h2 id="indexTitle">目录</h2><section></section></dialog>
+<script src="assets/search.js?v=7"></script>
+<script type="module" src="assets/reader.js?v=7"></script>
 </body>
 </html>

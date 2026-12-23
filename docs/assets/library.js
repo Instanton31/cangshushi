@@ -84,7 +84,7 @@ function detail(r){
       if(['PDF','TXT'].includes(r.fmt)){
         const page=r.fmt==='PDF'&&readingPage(r)
         const read=el('a',page>1?'继续阅读 · 第 '+page+' 页':'在线阅读','read')
-        read.href='./reader.html?v=10#'+r.id
+        read.href='./reader.html?v=11#'+r.id
         actions.append(read)
       }
       actions.append(a)
@@ -121,7 +121,7 @@ function resume(){
     const page=readingPage(book)
     if(!page)return
     const link=el('a')
-    link.href='./reader.html?v=10#'+book.id
+    link.href='./reader.html?v=11#'+book.id
     link.append(el('strong','继续阅读'),el('span',book.zh),el('small','第 '+page+' 页 ›'))
     const hide=button('×',()=>{
       strip.hidden=true
@@ -184,7 +184,7 @@ function render(){
       const quick=el('div','','quick')
       if(['PDF','TXT'].includes(r.fmt)){
         const read=el('a','阅读')
-        read.href='./reader.html?v=10#'+r.id
+        read.href='./reader.html?v=11#'+r.id
         quick.append(read)
       }
       const save=el('a','下载')

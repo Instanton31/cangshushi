@@ -71,9 +71,9 @@ function highlight(layer){
     if(pos>=0&&pos<ends[i])span.classList.add('hit')
   })
 }
-async function paint(box){
+async function paint(box,refresh=false){
   if(box.active)return
-  const token=box.active={}
+  const token=box.active={refresh}
   const n=+box.dataset.page
   const page=await pdf.getPage(n)
   if(token!==box.active)return
@@ -90,12 +90,14 @@ async function paint(box){
   surface.className='surface'
   surface.style.cssText='width:'+view.width+'px;height:'+view.height+'px;left:'+(-margin*view.width)+'px;top:0'
   box.style.height=view.height+'px'
-  box.append(surface)
+  if(!refresh)box.append(surface)
   surface.append(canvas)
   box.job=page.render({canvasContext:canvas.getContext('2d'),viewport})
   try{await box.job.promise}catch(e){if(token!==box.active)return;throw e}
   if(token!==box.active)return
   box.job=null
+  if(refresh)box.replaceChildren(surface)
+  token.refresh=false
   const layer=document.createElement('div')
   layer.className='textLayer'
   layer.style.setProperty('--total-scale-factor',scale+'')
@@ -104,7 +106,7 @@ async function paint(box){
     const text=new lib.TextLayer({textContentSource:page.streamTextContent(),container:layer,viewport:view})
     await text.render()
     highlight(layer)
-    if(needle&&n===current)layer.querySelector('.hit')?.scrollIntoView({block:'center'})
+    if(!refresh&&needle&&n===current)layer.querySelector('.hit')?.scrollIntoView({block:'center'})
   }catch{layer.remove()}
 }
 function visiblePage(){
@@ -122,14 +124,17 @@ main.onscroll=()=>{
   cancelAnimationFrame(scrollFrame)
   scrollFrame=requestAnimationFrame(visiblePage)
 }
-async function render(n,anchor){
+function pageWidth(){
+  const gap=mode==='pair'?12:0
+  return Math.floor(Math.min(zoom*(mode==='pair'?640:940),zoom*(main.clientWidth-2*parseFloat(getComputedStyle(main).paddingLeft)-gap)/(mode==='pair'?2:1)))
+}
+async function render(n){
   const stamp=++version
   observer?.disconnect()
   for(const box of pages.values())if(box.active)cleanup(box)
   pages.clear()
   n=Math.min(total,Math.max(1,Math.floor(Number(n)||1)))
-  const gap=mode==='pair'?12:0
-  const width=Math.floor(Math.min(zoom*(mode==='pair'?640:940),zoom*(main.clientWidth-2*parseFloat(getComputedStyle(main).paddingLeft)-gap)/(mode==='pair'?2:1)))
+  const width=pageWidth()
   sheet.className=mode
   sheet.replaceChildren()
   if(!pdf){
@@ -167,10 +172,6 @@ async function render(n,anchor){
   if(stamp!==version)return
   note('')
   setPage(n)
-  if(anchor&&pdf){
-    const bounds=pages.get(n).getBoundingClientRect()
-    main.scrollBy(bounds.x+anchor.x*bounds.width-anchor.left,bounds.y+anchor.y*bounds.height-anchor.top)
-  }
 }
 function go(n){
   n=Math.max(1,Math.min(total,Math.floor(+n||1)))
@@ -186,13 +187,62 @@ function turn(step){
   if(step>0&&$('next').disabled)return
   go(current+step*(mode==='pair'?2:1))
 }
-function size(step){
-  const page=pages.get(current)?.getBoundingClientRect()
+let redrawTimer,hintTimer
+function hint(text,delay=750){
+  clearTimeout(hintTimer)
+  $('hint').textContent=text
+  $('hint').hidden=false
+  hintTimer=setTimeout(()=>$('hint').hidden=true,delay)
+}
+// Scale the existing pages immediately, then replace visible canvases at full resolution.
+function resizePages(pointer){
+  if(!pdf){render(current).catch(failure);return}
   const view=main.getBoundingClientRect()
-  const left=view.x+view.width/2,top=view.y+view.height/2
-  const anchor=page&&pdf?{left,top,x:(left-page.x)/page.width,y:(top-page.y)/page.height}:null
-  zoom=step?Math.max(.6,Math.min(3,Math.round((zoom+step)*10)/10)):1
-  render(current,anchor).catch(failure)
+  const left=pointer?.clientX??view.left+main.clientWidth/2
+  const top=pointer?.clientY??view.top+main.clientHeight/2
+  const target=document.elementFromPoint(left,top)?.closest('.leaf')||pages.get(current)
+  if(!target)return
+  const before=target.getBoundingClientRect()
+  const width=pageWidth()
+  if(width===before.width)return
+  for(const box of pages.values()){
+    // A pending replacement was painted for the previous zoom level.
+    if(box.active?.refresh){
+      box.job?.cancel()
+      box.job=null
+      box.active={}
+    }
+    const ratio=width/parseFloat(box.style.width)
+    box.style.height=parseFloat(box.style.height)*ratio+'px'
+    box.style.width=width+'px'
+    const surface=box.firstElementChild
+    if(surface){
+      const original=parseFloat(surface.style.width)+2*parseFloat(surface.style.left)
+      surface.style.transformOrigin='50% 0'
+      surface.style.transform='translateX('+((width-original)/2)+'px) scale('+(width/original)+')'
+    }
+  }
+  const after=target.getBoundingClientRect()
+  main.scrollBy(after.left+(left-before.left)*after.width/before.width-left,
+                after.top+(top-before.top)*after.height/before.height-top)
+  clearTimeout(redrawTimer)
+  redrawTimer=setTimeout(()=>{
+    for(const box of pages.values()){
+      if(!box.firstElementChild?.style.transform)continue
+      box.job?.cancel()
+      box.active=false
+      paint(box,true).catch(failure)
+    }
+  },130)
+}
+function size(step,pointer){
+  const next=step?Math.max(.6,Math.min(3,Math.round((zoom+step)*100)/100)):1
+  if(next!==zoom){
+    zoom=next
+    resizePages(pointer)
+    setPage(current)
+  }
+  if(pointer||document.fullscreenElement)hint($('fit').textContent)
 }
 async function openFile(url){
   if(row.fmt==='PDF'){
@@ -266,11 +316,19 @@ async function init(){
   await render(restore())
   document.querySelector('nav').inert=false
   let resize
-  window.onresize=()=>{clearTimeout(resize);resize=setTimeout(()=>render(current).catch(failure),180)}
+  window.onresize=()=>{clearTimeout(resize);resize=setTimeout(()=>resizePages(),180)}
   $('prev').onclick=()=>turn(-1)
   $('next').onclick=()=>turn(1)
   $('num').onchange=()=>go($('num').value)
   $('num').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
+  window.addEventListener('wheel',e=>{
+    if(!(e.ctrlKey||e.metaKey))return
+    e.preventDefault()
+    if(!e.deltaY)return
+    const delta=e.deltaMode?Math.sign(e.deltaY)*100:e.deltaY
+    size(-Math.sign(delta)*Math.min(.2,Math.max(.01,Math.abs(delta)/1000)),
+         main.contains(e.target)?e:undefined)
+  },{passive:false})
   $('fit').onclick=()=>size(0)
   $('minus').onclick=()=>size(-.2)
   $('plus').onclick=()=>size(.2)
@@ -297,7 +355,33 @@ $('dark').onclick=()=>{
 }
 try{if((localStorage.getItem('library:night')??(document.documentElement.dataset.theme==='dark'?'1':'0'))==='1')$('dark').click()}catch{}
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'退出全屏':'全屏'}
+const controls=$('controls')
+let hideTimer
+function showTools(show){
+  clearTimeout(hideTimer)
+  hideTimer=null
+  controls.classList.toggle('shown',show)
+}
+document.onfullscreenchange=()=>{
+  const full=!!document.fullscreenElement
+  $('full').textContent=full?'退出全屏':'全屏'
+  showTools(false)
+  if(full){
+    main.focus({preventScroll:true})
+    hint('移至顶部或轻触书页显示工具栏 · F 退出',2200)
+  }else $('hint').hidden=true
+}
+document.addEventListener('pointermove',e=>{
+  if(!document.fullscreenElement||e.pointerType==='touch')return
+  if(e.clientY<=12||controls.contains(e.target))showTools(true)
+  else if(controls.classList.contains('shown')&&!hideTimer){
+    hideTimer=setTimeout(()=>showTools(false),350)
+  }
+})
+main.addEventListener('click',e=>{
+  if(document.fullscreenElement&&e.pointerType==='touch'&&getSelection().isCollapsed)
+    showTools(!controls.classList.contains('shown'))
+})
 $('find').onclick=()=>{if(form.hidden){form.hidden=false;$('term').focus()}else $('cancel').click()}
 $('cancel').onclick=()=>{form.hidden=true;needle='';document.querySelectorAll('.textLayer').forEach(highlight);searchRun++;$('matches').textContent=''}
 async function pageText(n){
@@ -547,7 +631,7 @@ window.addEventListener('hashchange',()=>location.reload())
 
 $('help').onclick=()=>{
   panel('阅读快捷键')
-  for(const line of ['← / →　上一页、下一页','空格 / Shift + 空格　上下滚动','+ / −　放大、缩小','0　恢复适宽','G　跳转页码','B　加书签或为选中文字批注','T　章节目录','D　切换夜间模式','F　全屏','Esc　退出工具面板']){
+  for(const line of ['← / →　上一页、下一页','空格 / Shift + 空格　上下滚动','+ / −　放大、缩小','Ctrl / ⌘ + 滚轮　缩放文档','0　恢复适宽','G　跳转页码','B　加书签或为选中文字批注','T　章节目录','D　切换夜间模式','F　切换全屏，移至顶部或轻触书页显示工具栏','Esc　退出工具面板']){
     const p=document.createElement('p')
     p.textContent=line
     list.append(p)

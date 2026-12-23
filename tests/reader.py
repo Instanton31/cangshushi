@@ -62,6 +62,38 @@ with sync_playwright() as pw:
                     p.get_by_text('第 42 页',exact=True).click()
                 p.wait_for_function('document.querySelector("#track").value===42')
                 assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                if chapters:
+                    p.evaluate('document.querySelector("main").scrollBy(0,150)')
+                    probe='''() => {
+                      const leaf=document.querySelector('[data-page="42"]').getBoundingClientRect()
+                      return [(420-leaf.top)/leaf.height,(180-leaf.left)/leaf.width,
+                              document.querySelector('nav').offsetHeight,innerWidth]
+                    }'''
+                    before=p.evaluate(probe)
+                    assert p.evaluate('''() => !document.elementFromPoint(180,420).dispatchEvent(
+                        new WheelEvent('wheel',{ctrlKey:true,deltaY:-100,bubbles:true,
+                                                cancelable:true,clientX:180,clientY:420}))''')
+                    p.wait_for_function("document.querySelector('#fit').textContent==='110%'")
+                    p.wait_for_function('''!document.querySelector('[data-page="42"] .surface').style.transform''')
+                    after=p.evaluate(probe)
+                    assert before[2:]==after[2:] and max(abs(a-b) for a,b in zip(before,after))<.005,(before,after)
+                    p.evaluate('''() => {
+                      for(const deltaY of [-100,-100,-100,100,100])
+                        document.querySelector('main').dispatchEvent(new WheelEvent('wheel',
+                          {ctrlKey:true,deltaY,bubbles:true,cancelable:true,clientX:180,clientY:420}))
+                    }''')
+                    p.wait_for_function('''document.querySelector('#fit').textContent==='120%' &&
+                        !document.querySelector('[data-page="42"] .surface').style.transform''')
+                    p.keyboard.press('0')
+                    if engine.name=='chromium' and p.is_visible('#full'):
+                        p.click('#full')
+                        p.wait_for_function("document.fullscreenElement && document.querySelector('main').clientHeight===innerHeight")
+                        p.mouse.move(160,2)
+                        p.wait_for_function("document.querySelector('nav').getBoundingClientRect().top>=0")
+                        p.mouse.move(160,460)
+                        p.wait_for_function("document.querySelector('nav').getBoundingClientRect().bottom<=0")
+                        p.keyboard.press('f')
+                        p.wait_for_function("!document.fullscreenElement")
                 p.click('#plus')
                 p.wait_for_function('document.querySelector("#fit").textContent==="120%"')
                 p.select_option('#layout','scroll')

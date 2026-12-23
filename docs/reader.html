@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>在线阅读 · 藏书室</title>
-<link rel="stylesheet" href="assets/reader.css?v=9">
+<link rel="stylesheet" href="assets/reader.css?v=11">
 </head>
 <body>
+<div id="controls">
 <header>
   <a id="back" href="./">‹ 藏书室</a>
   <strong id="title">在线阅读</strong>
@@ -34,7 +35,7 @@
   </div>
   <button id="find">查找</button>
   <button id="help" aria-label="快捷键帮助">?</button>
-  <button id="full">全屏</button>
+  <button id="full" title="全屏阅读 (F)，移至顶部显示工具栏">全屏</button>
 </nav>
 <form hidden>
   <input type="search" id="term" placeholder="输入正文关键词" aria-label="正文搜索" required>
@@ -42,6 +43,8 @@
   <button id="cancel" type="button">关闭</button>
   <span id="matches" role="status"></span>
 </form>
+</div>
+<output id="hint" hidden></output>
 <main tabindex="0" aria-label="阅读区">
   <p id="notice" role="status">正在打开书籍…</p>
   <div id="sheet"></div>
@@ -50,6 +53,6 @@
 <footer><span id="source"></span><span id="progress"></span></footer>
 <dialog aria-labelledby="indexTitle"><button id="close">关闭</button><div class="tabs"><button id="outline">目录</button><button id="thumbs">缩略图</button><button id="notes">书签</button></div><h2 id="indexTitle">目录</h2><section></section></dialog>
 <script src="assets/search.js?v=10"></script>
-<script type="module" src="assets/reader.js?v=10"></script>
+<script type="module" src="assets/reader.js?v=11"></script>
 </body>
 </html>

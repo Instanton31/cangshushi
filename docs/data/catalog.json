@@ -8664,5 +8664,35 @@
     "downloadUrl": "https://books.instanton31.online/download/b101059",
     "translator": "王乔琦",
     "cover": "assets/covers/b101059.webp"
+  },
+  {
+    "zh": "黑洞与线性波讲义",
+    "en": "Lectures on Black Holes and Linear Waves",
+    "author": "Mihalis Dafermos、Igor Rodnianski",
+    "field": "物理学",
+    "kind": "讲义笔记与报告",
+    "fmt": "PDF",
+    "topic": "引力与黑洞",
+    "id": "b101060",
+    "bytes": 895996,
+    "sha256": "46ce78caae7a50f10f123aa718ae5c17a6e117944b9985c9baa443184fc6b966",
+    "downloadName": "b101060.pdf",
+    "downloadUrl": "https://books.instanton31.online/download/b101060",
+    "cover": "assets/covers/b101060.webp"
+  },
+  {
+    "zh": "黑洞与黑膜的准正规模",
+    "en": "Quasinormal Modes of Black Holes and Black Branes",
+    "author": "Emanuele Berti、Vitor Cardoso、Andrei O. Starinets",
+    "field": "物理学",
+    "kind": "非教材论文",
+    "fmt": "PDF",
+    "topic": "引力与黑洞",
+    "id": "b101061",
+    "bytes": 2147503,
+    "sha256": "5497fccc8ba0b4ea56d516d9e16ff97a3b7d8dc009ed897f649bb44b2e76131d",
+    "downloadName": "b101061.pdf",
+    "downloadUrl": "https://books.instanton31.online/download/b101061",
+    "cover": "assets/covers/b101061.webp"
   }
 ]

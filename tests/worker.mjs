@@ -19,9 +19,9 @@ async function check(path,status,method='GET',range){
  assert.equal(res.headers.get('Access-Control-Allow-Origin'),headers.Origin)
  return res
 }
-assert.equal(rows.length,504)
+assert.equal(rows.length,532)
 assert.equal(new Set(rows.map(r=>r.id)).size,rows.length)
-assert.equal(keys.size,465)
+assert.equal(keys.size,493)
 for(const r of rows){
  assert(helpers.download(r))
  assert.equal(helpers.bookFile(r,'download'),origin+'/download/'+r.id)
